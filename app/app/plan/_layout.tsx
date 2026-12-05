@@ -15,6 +15,7 @@ export default function PlanLayout() {
         <Stack.Screen name="profile" options={{ title: 'Bowler inputs' }} />
         <Stack.Screen name="history" options={{ title: 'Plan history' }} />
         <Stack.Screen name="whatif" options={{ title: 'Model check (what-if)' }} />
+        <Stack.Screen name="technique" options={{ title: 'Technique view' }} />
         <Stack.Screen name="week-plan" options={{ title: 'Week planner' }} />
         <Stack.Screen name="research" options={{ title: 'Research results' }} />
         <Stack.Screen name="feedback" options={{ title: 'Coach feedback', presentation: 'modal', headerLeft: () => <HeaderBack icon="close" label="Close" /> }} />

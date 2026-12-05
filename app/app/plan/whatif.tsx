@@ -18,6 +18,9 @@ const CAT: Record<WhatIfScenario['category'], { label: string; icon: keyof typeo
   recovery: { label: 'Recovery', icon: 'bed-outline' },
 };
 
+// Twists about the vertical axis cannot be drawn from one camera: the Technique view gives the cue and drills only.
+const TWISTS = new Set(['shoulder_counter_rotation_deg', 'hip_shoulder_separation_bfc_deg']);
+
 export default function WhatIfScreen() {
   const router = useRouter();
   const { athlete, plan } = useC4();
@@ -101,6 +104,14 @@ export default function WhatIfScreen() {
             <Small>Change tested: {x.change}</Small>
             <ProgressBar value={Math.max(0, x.effect) / maxEffect} tint={x.meaningful ? colors.ok : colors.border} height={6} />
             <Small>Risk {pts(data.base_risk)} → {pts(x.risk)} · {CAT[x.category].label}</Small>
+            {x.category === 'technique' && (
+              <Button
+                title={TWISTS.has(x.technique?.feature ?? '') ? 'See how to practise it' : 'See the change on the body'}
+                variant="secondary"
+                icon={TWISTS.has(x.technique?.feature ?? '') ? 'football-outline' : 'body-outline'}
+                onPress={() => router.push('/plan/technique')}
+              />
+            )}
           </Card>
         ))}
       </View>

@@ -161,6 +161,63 @@ export interface WhatIfScenario {
   effect: number;
   tier: Tier;
   meaningful: boolean;
+  /** technique actions only: the angle change that was tested (drawn in the Technique view) */
+  technique?: { feature: string; value: number; target: number; limit: number; rule: 'above' | 'below' };
+}
+
+// ---- Technique view: the what-if technique change drawn on the bowler's skeleton (POST .../technique-view) ----
+/** [x, y] in C1's normalised image coordinates (y points down), or null when the keypoint is missing. */
+export type Keypoint2D = [number, number] | null;
+
+export interface TechniqueGuide {
+  vertex: [number, number];
+  reference_dir: [number, number];
+  ray: number[];
+  reference_label: string;
+}
+
+export interface TechniqueItem {
+  feature: string;
+  label: string;
+  action: string;
+  event: string | null;
+  frame: number | null;
+  value: number | null;
+  target: number | null;
+  limit: number | null;
+  rule: string | null;
+  drawable: boolean;
+  /** why it is not drawn (camera view, missing keypoints, twist about the vertical axis ...) */
+  reason: string | null;
+  drawn_before: number | null;
+  drawn_after: number | null;
+  actual: Keypoint2D[] | null;
+  suggested: Keypoint2D[] | null;
+  moved: number[];
+  /** animation: rotate `moved` about `pivot` by t * turn_deg (t = 0 -> actual, t = 1 -> suggested) */
+  pivot: [number, number] | null;
+  turn_deg: number | null;
+  /** angle guide: line from `vertex` along `reference_dir`, arc to vertex -> mean(ray keypoints) */
+  guide: TechniqueGuide | null;
+  /** plain-language coaching (knowledge base technique_cues), given even when nothing is drawn */
+  cue: { do?: string; avoid?: string; feel?: string } | null;
+  practice: { name: string; dose: string }[];
+  exercises: { id: string; name: string; dose: string | null; targets: string | null }[];
+  exercise_plan: string | null;
+  coach_note: string | null;
+  rule_id: string | null;
+  video_id?: string;
+  view?: string;
+}
+
+export interface TechniqueViewResult {
+  bowler_id: string | null;
+  items: TechniqueItem[];
+  videos?: { video_id: string; view: string; bowling_arm: string }[];
+  bones: [number, number][];
+  notes: string[];
+  message?: string;
+  synthetic?: boolean;
 }
 
 export interface WhatIfResult {

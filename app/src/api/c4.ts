@@ -1,6 +1,7 @@
 // C4 (Rathnayaka) - calls to /recommend on the shared backend.
 import type {
-  Athlete, AthleteInput, Feedback, FeedbackInput, PreventionPlan, Upstream, WeekPlanResult, WhatIfResult, Workload, WorkloadInput,
+  Athlete, AthleteInput, Feedback, FeedbackInput, PreventionPlan, TechniqueViewResult, Upstream, WeekPlanResult, WhatIfResult,
+  Workload, WorkloadInput,
 } from '../c4/types';
 import { request } from './client';
 
@@ -32,6 +33,12 @@ export const c4 = {
   /** Week planner: next week's overs chosen by simulating candidate weeks with C3's model. */
   weekPlan: (id: number, mode: WeekPlanResult['mode'] = 'tradeoff') =>
     request<WeekPlanResult>(`${R}/athletes/${id}/week-plan?mode=${mode}`, { method: 'POST' }, 20000),
+
+  /** Technique view: the model check's technique change drawn on the bowler's own skeleton (actual vs suggested). */
+  techniqueView: (id: number) => request<TechniqueViewResult>(`${R}/athletes/${id}/technique-view`, { method: 'POST' }, 15000),
+
+  /** Same view for two synthetic deliveries (front + side camera), to see how it works before real data. */
+  techniqueViewDemo: () => request<TechniqueViewResult>(`${R}/technique-view/demo`, undefined, 30000),
 
   resetDemo: () => request<{ reset: boolean }>(`${R}/demo/reset`, { method: 'POST' }),
 };
