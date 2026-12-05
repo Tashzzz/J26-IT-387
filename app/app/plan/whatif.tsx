@@ -100,6 +100,7 @@ export default function WhatIfScreen() {
               <Ionicons name={CAT[x.category].icon} size={18} color={colors.accent} />
               <Text style={s.title}>{x.title}</Text>
               {x.meaningful ? <Pill text={`−${pts(x.effect)}`} tone="ok" /> : <Pill text="little effect" tone="neutral" />}
+              {x.technique?.confidence === 'low' && <Pill text="low confidence" tone="neutral" icon="eye-off-outline" />}
             </View>
             <Small>Change tested: {x.change}</Small>
             <ProgressBar value={Math.max(0, x.effect) / maxEffect} tint={x.meaningful ? colors.ok : colors.border} height={6} />

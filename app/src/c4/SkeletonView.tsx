@@ -24,7 +24,7 @@ const PAD = 22;
 const HOLD_NOW = 700, MOVE = 1400, HOLD_TARGET = 1100;
 const CYCLE = HOLD_NOW + MOVE + HOLD_TARGET + MOVE;
 
-type Pt = { x: number; y: number };
+export type Pt = { x: number; y: number };
 
 /** Smooth start and stop (ease in-out), 0..1 -> 0..1. */
 const ease = (u: number) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
@@ -61,7 +61,7 @@ function mix(a: string, b: string, t: number): string {
 }
 
 /** Fit every keypoint of both skeletons into the box, same scale on x and y (y already points down). */
-function fitter(sets: (Keypoint2D[] | null)[], w: number, h: number) {
+export function fitter(sets: (Keypoint2D[] | null)[], w: number, h: number) {
   const all = sets.flatMap((s) => (s ?? []).filter((p): p is [number, number] => !!p));
   if (!all.length || w <= 0) return null;
   const xs = all.map((p) => p[0]);
@@ -73,7 +73,7 @@ function fitter(sets: (Keypoint2D[] | null)[], w: number, h: number) {
   return (p: Keypoint2D): Pt | null => (p ? { x: ox + (p[0] - minX) * scale, y: oy + (p[1] - minY) * scale } : null);
 }
 
-function Line({ a, b, color, width, dashed, extend = 0 }: { a: Pt; b: Pt; color: string; width: number; dashed?: boolean; extend?: number }) {
+export function Line({ a, b, color, width, dashed, extend = 0 }: { a: Pt; b: Pt; color: string; width: number; dashed?: boolean; extend?: number }) {
   const len = Math.hypot(b.x - a.x, b.y - a.y) + extend;   // extend: overlap short arc pieces so the arc has no gaps
   if (len < 0.5) return null;
   const angle = Math.atan2(b.y - a.y, b.x - a.x);

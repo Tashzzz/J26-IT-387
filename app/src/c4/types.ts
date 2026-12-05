@@ -162,12 +162,21 @@ export interface WhatIfScenario {
   tier: Tier;
   meaningful: boolean;
   /** technique actions only: the angle change that was tested (drawn in the Technique view) */
-  technique?: { feature: string; value: number; target: number; limit: number; rule: 'above' | 'below' };
+  technique?: { feature: string; value: number; target: number; limit: number; rule: 'above' | 'below'; confidence?: Confidence };
 }
 
 // ---- Technique view: the what-if technique change drawn on the bowler's skeleton (POST .../technique-view) ----
 /** [x, y] in C1's normalised image coordinates (y points down), or null when the keypoint is missing. */
 export type Keypoint2D = [number, number] | null;
+
+/** How far to trust a C2 angle (from C2's own reliability fields). Twists from one camera are always "low". */
+export type Confidence = 'good' | 'limited' | 'low' | 'unknown';
+
+/** The bowler's real 2-D skeleton at one moment (unchanged), to check the shoulder and hip lines by eye. */
+export interface EvidenceFrame { event: string; label: string; frame: number; points: Keypoint2D[] }
+
+/** Numbers for a schematic seen from above: explains a twist, NOT drawn from the video. */
+export interface TopView { now_deg: number; target_deg: number; limit_deg: number | null; caption: string; schematic: true }
 
 export interface TechniqueGuide {
   vertex: [number, number];
@@ -199,6 +208,10 @@ export interface TechniqueItem {
   turn_deg: number | null;
   /** angle guide: line from `vertex` along `reference_dir`, arc to vertex -> mean(ray keypoints) */
   guide: TechniqueGuide | null;
+  confidence: Confidence;
+  confidence_note: string;
+  evidence: EvidenceFrame[];
+  top_view: TopView | null;
   /** plain-language coaching (knowledge base technique_cues), given even when nothing is drawn */
   cue: { do?: string; avoid?: string; feel?: string } | null;
   practice: { name: string; dose: string }[];

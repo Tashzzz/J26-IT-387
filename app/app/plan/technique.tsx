@@ -11,8 +11,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { c4 } from '../../src/api/c4';
 import { useC4 } from '../../src/c4/C4Context';
 import { SkeletonView } from '../../src/c4/SkeletonView';
+import { EvidenceFrames, TopViewDiagram } from '../../src/c4/TwistViews';
 import { colors } from '../../src/c4/theme';
-import type { TechniqueItem, TechniqueViewResult } from '../../src/c4/types';
+import type { Confidence, TechniqueItem, TechniqueViewResult } from '../../src/c4/types';
 import { Banner, Body, Button, Card, H, Label, Loading, Pill, Screen, Small } from '../../src/c4/ui';
 
 const MOMENT: Record<string, string> = {
@@ -133,6 +134,7 @@ function ItemCard({ item, bones, onOpen }: {
         <LinkChip label="Angle limits (C2)" onPress={() => onOpen('/insights/thresholds')} />
         <LinkChip label="Risk factors (C3)" onPress={() => onOpen('/risk')} />
       </View>
+      <ConfidenceNote level={item.confidence} note={item.confidence_note} />
 
       {item.cue && (
         <View style={st.cue}>
@@ -163,9 +165,23 @@ function ItemCard({ item, bones, onOpen }: {
           )}
         </>
       ) : (
-        <Banner tone="info" icon="information-circle-outline" title="No drawing for this one">
-          <Body muted>{item.reason ?? 'This angle cannot be drawn.'}</Body>
-        </Banner>
+        <>
+          <Banner tone="info" icon="information-circle-outline" title="No drawing on your body for this one">
+            <Body muted>{item.reason ?? 'This angle cannot be drawn.'}</Body>
+          </Banner>
+          {item.evidence.length > 0 && (
+            <View style={{ gap: 6 }}>
+              <Label>Your video at these moments</Label>
+              <EvidenceFrames frames={item.evidence} bones={bones} />
+            </View>
+          )}
+          {item.top_view && (
+            <View style={{ gap: 6 }}>
+              <Label>What the twist means</Label>
+              <TopViewDiagram view={item.top_view} />
+            </View>
+          )}
+        </>
       )}
 
       {item.practice.length > 0 && (
@@ -196,6 +212,27 @@ function ItemCard({ item, bones, onOpen }: {
         </View>
       )}
     </Card>
+  );
+}
+
+const CONF: Record<Confidence, { icon: keyof typeof Ionicons.glyphMap; color: string; title: string }> = {
+  good: { icon: 'checkmark-done-outline', color: colors.ok, title: 'Good measurement' },
+  limited: { icon: 'alert-circle-outline', color: colors.warn, title: 'Approximate measurement' },
+  low: { icon: 'eye-off-outline', color: colors.warn, title: 'Low-confidence estimate' },
+  unknown: { icon: 'help-circle-outline', color: colors.muted, title: 'Accuracy not known' },
+};
+
+/** How far to trust the angle (from C2's reliability): a full warning for low confidence, a short line otherwise. */
+function ConfidenceNote({ level, note }: { level: Confidence; note: string }) {
+  const c = CONF[level] ?? CONF.unknown;
+  if (level === 'low') {
+    return <Banner tone="warn" icon={c.icon} title={c.title}><Body muted>{note}</Body></Banner>;
+  }
+  return (
+    <View style={st.found}>
+      <Ionicons name={c.icon} size={14} color={c.color} />
+      <Text style={[st.foundText, { color: c.color }]}>{c.title}. <Text style={{ color: colors.muted }}>{note}</Text></Text>
+    </View>
   );
 }
 
