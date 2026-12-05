@@ -284,3 +284,41 @@ def test_pivot_and_turn_reproduce_the_suggested_skeleton(view, c2, feature, meas
 def test_not_drawn_items_have_no_animation_data():
     it = _item(tv.build_view(_c1(_pose(45), "side"), _c2(tlf=45, knee=35, tlf_method="3d")), "trunk_lateral_flexion_deg")
     assert it["pivot"] is None and it["turn_deg"] is None
+
+
+# ---------------------------------------------------------------------------
+# coaching cue, drills and angle guide
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("feature", ["trunk_lateral_flexion_deg", "front_knee_flexion_release_deg",
+                                     "front_knee_flexion_ffc_deg", "shoulder_counter_rotation_deg"])
+def test_every_technique_feature_has_a_cue_drills_and_exercises(feature):
+    c = tv.coaching(feature)
+    assert c["cue"] and all(c["cue"].get(k) for k in ("do", "avoid", "feel"))
+    assert c["practice"] and all(p.get("name") and p.get("dose") for p in c["practice"])
+    assert c["exercises"] and all(e["name"] and e["dose"] for e in c["exercises"])
+    assert c["rule_id"] in {"BM-TLF", "BM-KNEE", "BM-SCR"} and c["coach_note"]
+
+
+def test_unknown_feature_has_no_cue_but_does_not_crash():
+    c = tv.coaching("not_a_feature")
+    assert c["cue"] is None and c["practice"] == [] and c["exercises"] == []
+
+
+def test_cue_is_given_even_when_the_angle_cannot_be_drawn():
+    it = _item(tv.build_view(_c1(_pose(45), "front"), _c2(tlf=45, knee=35, scr=36)), "shoulder_counter_rotation_deg")
+    assert not it["drawable"] and it["cue"]["do"] and it["practice"]
+    assert it["guide"] is None
+
+
+@pytest.mark.parametrize("view,c2,feature", [
+    ("front", _c2(tlf=45, knee=35), "trunk_lateral_flexion_deg"),
+    ("side", _c2(tlf=30, knee=20, tlf_method="3d"), "front_knee_flexion_release_deg"),
+])
+def test_angle_guide_measures_the_same_angle(view, c2, feature):
+    """The arc the app draws (reference line vs ray) must show the drawn angle, before and after."""
+    it = _item(tv.build_view(_c1(_pose(45 if view == "front" else 30), view), c2), feature)
+    g = it["guide"]
+    assert g and g["vertex"] == it["pivot"] and g["reference_label"]
+    assert tv.guide_angle(g, it["actual"]) == pytest.approx(it["drawn_before"], abs=0.1)
+    assert tv.guide_angle(g, it["suggested"]) == pytest.approx(it["drawn_after"], abs=0.1)
+    assert math.hypot(*g["reference_dir"]) == pytest.approx(1.0, abs=1e-5)

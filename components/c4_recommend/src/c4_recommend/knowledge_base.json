@@ -191,6 +191,73 @@
       "targets": "Active recovery"
     }
   },
+  "technique_cues": {
+    "_note": "Plain-language coaching cues for the technique view (what to change, what to avoid, what it should feel like) and coach-led practice drills. Wording is DRAFT for coach / physiotherapist review; the injury evidence is in the linked rule. Practice drills follow the BM-KNEE advice: change technique in short, low-intensity run-ups.",
+    "trunk_lateral_flexion_deg": {
+      "rule": "BM-TLF",
+      "exercise_rule": "PX-LUMBAR",
+      "do": "At ball release, keep your head and chest tall over your front leg.",
+      "avoid": "Don't fall away to the side as you let the ball go.",
+      "feel": "Think 'stand tall': your eyes stay level and on the target.",
+      "practice": [
+        {
+          "name": "Stand-tall walk-through",
+          "dose": "5 slow walk-throughs, pause at release and check you are upright (mirror or phone video)"
+        },
+        {
+          "name": "Short run-up, easy pace",
+          "dose": "2 sets of 6 balls at 60-70% effort, thinking only 'stand tall'"
+        }
+      ]
+    },
+    "front_knee_flexion_release_deg": {
+      "rule": "BM-KNEE",
+      "exercise_rule": "PX-KNEE",
+      "do": "Land on a front knee that bends a little and stays firm, like landing from a small jump.",
+      "avoid": "Don't lock the front leg completely straight at release.",
+      "feel": "The landing is soaked up by your thigh, not jarred up into your lower back.",
+      "practice": [
+        {
+          "name": "Step-and-land",
+          "dose": "2 sets of 5 front-foot landings without a ball, knee slightly bent and firm"
+        },
+        {
+          "name": "Short run-up, easy pace",
+          "dose": "2 sets of 6 balls at 60-70% effort, thinking only 'soft but firm knee'"
+        }
+      ]
+    },
+    "front_knee_flexion_ffc_deg": {
+      "rule": "BM-KNEE",
+      "exercise_rule": "PX-KNEE",
+      "do": "As your front foot lands, let the knee bend a little and hold it firm.",
+      "avoid": "Don't land on a locked, completely straight leg.",
+      "feel": "A firm, springy landing, not a jolt.",
+      "practice": [
+        {
+          "name": "Step-and-land",
+          "dose": "2 sets of 5 front-foot landings without a ball"
+        }
+      ]
+    },
+    "shoulder_counter_rotation_deg": {
+      "rule": "BM-SCR",
+      "exercise_rule": "PX-LUMBAR",
+      "do": "At back-foot contact, keep your shoulders and hips facing the same way.",
+      "avoid": "Don't twist your shoulders away from your hips during the delivery stride.",
+      "feel": "Hips and shoulders turn together, like one block.",
+      "practice": [
+        {
+          "name": "Back-foot freeze",
+          "dose": "5 walk-throughs, stop at back-foot contact and check hips and shoulders line up (coach or phone video)"
+        },
+        {
+          "name": "Short run-up, easy pace",
+          "dose": "2 sets of 6 balls at 60-70% effort, thinking only 'turn as one block'"
+        }
+      ]
+    }
+  },
   "rules": [
     {
       "id": "TR-LOW",
