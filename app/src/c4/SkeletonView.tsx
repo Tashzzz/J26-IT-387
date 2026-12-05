@@ -10,7 +10,7 @@ import { AccessibilityInfo, LayoutChangeEvent, Pressable, StyleSheet, Text, View
 
 import { Segmented } from '../ui/components';
 import { colors, radius } from '../ui/theme';
-import type { Keypoint2D } from './types';
+import type { Keypoint2D, TechniqueGuide } from './types';
 
 type Show = 'animate' | 'both' | 'now' | 'suggested';
 
@@ -73,8 +73,8 @@ function fitter(sets: (Keypoint2D[] | null)[], w: number, h: number) {
   return (p: Keypoint2D): Pt | null => (p ? { x: ox + (p[0] - minX) * scale, y: oy + (p[1] - minY) * scale } : null);
 }
 
-function Line({ a, b, color, width, dashed }: { a: Pt; b: Pt; color: string; width: number; dashed?: boolean }) {
-  const len = Math.hypot(b.x - a.x, b.y - a.y);
+function Line({ a, b, color, width, dashed, extend = 0 }: { a: Pt; b: Pt; color: string; width: number; dashed?: boolean; extend?: number }) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y) + extend;   // extend: overlap short arc pieces so the arc has no gaps
   if (len < 0.5) return null;
   const angle = Math.atan2(b.y - a.y, b.x - a.x);
   return (
@@ -90,7 +90,7 @@ function Line({ a, b, color, width, dashed }: { a: Pt; b: Pt; color: string; wid
         borderTopWidth: dashed ? width : 0,
         borderStyle: dashed ? 'dashed' : 'solid',
         borderColor: color,
-        borderRadius: width / 2,
+        borderRadius: dashed ? 0 : width / 2,
         transform: [{ rotate: `${angle}rad` }],
       }}
     />
@@ -101,7 +101,47 @@ function Dot({ p, color, size = 7 }: { p: Pt; color: string; size?: number }) {
   return <View pointerEvents="none" style={{ position: 'absolute', left: p.x - size / 2, top: p.y - size / 2, width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />;
 }
 
-export function SkeletonView({ actual, suggested, moved, bones, pivot, turnDeg, before, after }: {
+/** Reference line + arc + measured ray for one pose (the arc's angle is the angle the advice is about). */
+function guideNodes(key: string, guide: TechniqueGuide, pose: Keypoint2D[], fit: (p: Keypoint2D) => Pt | null,
+  color: string, dashed: boolean, showReference: boolean): ReactNode[] {
+  const ray = guide.ray.map((k) => pose[k]).filter((p): p is [number, number] => !!p);
+  if (!ray.length) return [];
+  const endN: [number, number] = [ray.reduce((a, p) => a + p[0], 0) / ray.length, ray.reduce((a, p) => a + p[1], 0) / ray.length];
+  const v = fit(guide.vertex), end = fit(endN);
+  if (!v || !end) return [];
+  const len = Math.hypot(end.x - v.x, end.y - v.y);
+  if (len < 4) return [];
+  const refAng = Math.atan2(guide.reference_dir[1], guide.reference_dir[0]);   // uniform scale keeps angles
+  const rayAng = Math.atan2(end.y - v.y, end.x - v.x);
+  let d = rayAng - refAng;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  const r = Math.max(22, Math.min(len * 0.6, 70));                               // big enough to see
+  const out: ReactNode[] = [];
+  if (showReference) {
+    const refEnd = { x: v.x + Math.cos(refAng) * len, y: v.y + Math.sin(refAng) * len };
+    out.push(<Line key={`${key}ref`} a={v} b={refEnd} color={colors.primary} width={2} dashed />);
+    out.push(
+      <Text key={`${key}reflabel`} style={[s.refLabel, { left: refEnd.x + Math.cos(refAng) * 12 - 40, top: refEnd.y + Math.sin(refAng) * 14 - 7 }]} numberOfLines={1}>
+        {guide.reference_label}
+      </Text>,
+    );
+  }
+  out.push(<Line key={`${key}ray`} a={v} b={end} color={color} width={2} dashed={dashed} />);
+  const steps = Math.max(3, Math.ceil(Math.abs(d) / (Math.PI / 20)));          // one piece per 9 degrees
+  for (let i = 0; i < steps; i++) {
+    const a1 = refAng + (d * i) / steps, a2 = refAng + (d * (i + 1)) / steps;
+    out.push(
+      <Line key={`${key}arc${i}`} color={color} width={4} extend={3}
+        a={{ x: v.x + Math.cos(a1) * r, y: v.y + Math.sin(a1) * r }}
+        b={{ x: v.x + Math.cos(a2) * r, y: v.y + Math.sin(a2) * r }} />,
+    );
+  }
+  return out;
+}
+
+export function SkeletonView({ actual, suggested, moved, bones, pivot, turnDeg, before, after, guide }: {
+  guide?: TechniqueGuide | null;
   actual: Keypoint2D[];
   suggested: Keypoint2D[];
   moved: number[];
@@ -161,6 +201,7 @@ export function SkeletonView({ actual, suggested, moved, bones, pivot, turnDeg, 
       });
       const h = fit(live[0]);
       if (h) heads.push(<Dot key="h" p={h} color={isMoved.has(0) ? liveColor : BODY} size={14} />);
+      if (guide) lines.push(...guideNodes('live', guide, live, fit, liveColor, false, true));
     } else {
       bones.forEach(([i, j], n) => {
         const a = fit(actual[i]), b = fit(actual[j]);
@@ -174,6 +215,8 @@ export function SkeletonView({ actual, suggested, moved, bones, pivot, turnDeg, 
         const c = fit(suggested[i]), d = fit(suggested[j]);
         if (show !== 'now' && c && d) lines.push(<Line key={`s${n}`} a={c} b={d} color={SUGGESTED} width={5} />);
       });
+      if (guide && show !== 'suggested') lines.push(...guideNodes('now', guide, actual, fit, NOW, show === 'both', true));
+      if (guide && show !== 'now') lines.push(...guideNodes('sug', guide, suggested, fit, SUGGESTED, false, show === 'suggested'));
       // Head: grey when it does not move, otherwise red (now) and/or green (suggested) like the bones.
       if (!isMoved.has(0)) {
         const h = fit(actual[0]);
@@ -247,4 +290,5 @@ const s = StyleSheet.create({
   key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 22, height: 4, borderRadius: 2 },
   keyText: { fontSize: 13, color: colors.textSoft, fontWeight: '600' },
+  refLabel: { position: 'absolute', width: 80, textAlign: 'center', fontSize: 11, fontWeight: '700', color: colors.primary },
 });

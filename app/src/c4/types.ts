@@ -169,6 +169,13 @@ export interface WhatIfScenario {
 /** [x, y] in C1's normalised image coordinates (y points down), or null when the keypoint is missing. */
 export type Keypoint2D = [number, number] | null;
 
+export interface TechniqueGuide {
+  vertex: [number, number];
+  reference_dir: [number, number];
+  ray: number[];
+  reference_label: string;
+}
+
 export interface TechniqueItem {
   feature: string;
   label: string;
@@ -190,6 +197,15 @@ export interface TechniqueItem {
   /** animation: rotate `moved` about `pivot` by t * turn_deg (t = 0 -> actual, t = 1 -> suggested) */
   pivot: [number, number] | null;
   turn_deg: number | null;
+  /** angle guide: line from `vertex` along `reference_dir`, arc to vertex -> mean(ray keypoints) */
+  guide: TechniqueGuide | null;
+  /** plain-language coaching (knowledge base technique_cues), given even when nothing is drawn */
+  cue: { do?: string; avoid?: string; feel?: string } | null;
+  practice: { name: string; dose: string }[];
+  exercises: { id: string; name: string; dose: string | null; targets: string | null }[];
+  exercise_plan: string | null;
+  coach_note: string | null;
+  rule_id: string | null;
   video_id?: string;
   view?: string;
 }

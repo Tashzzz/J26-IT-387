@@ -1,16 +1,17 @@
 // C4 technique view: the technique actions of the model check shown on the bowler's own body.
 // Red = how the bowler moved in the analysed video, green = the same moment with the angle changed
 // to the what-if target (e.g. trunk side-bend 52° -> 35°). Only the joint the advice is about moves.
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { c4 } from '../src/api/c4';
 import { SkeletonView } from '../src/c4/SkeletonView';
 import type { TechniqueItem, TechniqueViewResult } from '../src/c4/types';
 import { useApp } from '../src/state/AppContext';
 import { Badge, Banner, Body, Button, Card, EmptyState, Loading, Screen, Section, Small } from '../src/ui/components';
-import { colors, type as t } from '../src/ui/theme';
+import { colors, radius, type as t } from '../src/ui/theme';
 
 const MOMENT: Record<string, string> = {
   release: 'ball release', ffc: 'front-foot contact', bfc: 'back-foot contact', bfc_to_ffc: 'back-foot to front-foot contact',
@@ -93,6 +94,7 @@ export default function TechniqueScreen() {
 }
 
 function ItemCard({ item, bones }: { item: TechniqueItem; bones: [number, number][] }) {
+  const [details, setDetails] = useState(false);
   const moment = item.event ? MOMENT[item.event] ?? item.event : null;
   return (
     <Card>
@@ -100,10 +102,15 @@ function ItemCard({ item, bones }: { item: TechniqueItem; bones: [number, number
         <Text style={[t.heading, { flex: 1 }]}>{item.action}</Text>
         <Badge text={`${deg(item.value)} → ${deg(item.target)}`} tone={item.drawable ? 'ok' : 'neutral'} />
       </View>
-      <Small>
-        {item.label}{moment ? ` · at ${moment}` : ''}{item.limit != null ? ` · limit ${deg(item.limit)}` : ''}
-        {item.view ? ` · ${item.view} camera` : ''}{item.video_id ? ` · ${item.video_id}` : ''}
-      </Small>
+
+      {item.cue && (
+        <View style={st.cue}>
+          {item.cue.do && <CueLine icon="checkmark-circle" color={colors.ok} label="Do" text={item.cue.do} />}
+          {item.cue.avoid && <CueLine icon="close-circle" color={colors.danger} label="Avoid" text={item.cue.avoid} />}
+          {item.cue.feel && <CueLine icon="bulb" color={colors.warn} label="Feel" text={item.cue.feel} />}
+        </View>
+      )}
+
       {item.drawable && item.actual && item.suggested ? (
         <>
           <SkeletonView
@@ -115,16 +122,78 @@ function ItemCard({ item, bones }: { item: TechniqueItem; bones: [number, number
             turnDeg={item.turn_deg}
             before={item.drawn_before}
             after={item.drawn_after}
+            guide={item.guide}
           />
+          {item.guide && (
+            <Small>The arc shows the angle: the dashed blue line is “{item.guide.reference_label}”, the closer the line gets to it, the smaller the angle.</Small>
+          )}
           {item.drawn_before != null && item.value != null && Math.abs(item.drawn_before - item.value) >= 1 && (
             <Small>On this single frame the angle reads {deg(item.drawn_before)} (the measured value {deg(item.value)} is smoothed over several frames), so the drawing applies the same change of {deg(Math.abs((item.target ?? 0) - item.value))}.</Small>
           )}
         </>
       ) : (
-        <Banner tone="info" icon="information-circle-outline" title="Not drawn">
+        <Banner tone="info" icon="information-circle-outline" title="No drawing for this one">
           <Body muted>{item.reason ?? 'This angle cannot be drawn.'}</Body>
         </Banner>
+      )}
+
+      {item.practice.length > 0 && (
+        <View style={{ gap: 6 }}>
+          <Text style={t.overline}>Practise it (with your coach)</Text>
+          {item.practice.map((d) => <Drill key={d.name} icon="football-outline" name={d.name} dose={d.dose} />)}
+        </View>
+      )}
+      {item.exercises.length > 0 && (
+        <View style={{ gap: 6 }}>
+          <Text style={t.overline}>Strength exercises</Text>
+          {item.exercise_plan && <Small>{item.exercise_plan}</Small>}
+          {item.exercises.map((e) => <Drill key={e.id} icon="barbell-outline" name={e.name} dose={e.dose ?? ''} />)}
+        </View>
+      )}
+
+      <Pressable onPress={() => setDetails((d) => !d)} accessibilityRole="button" style={st.more}>
+        <Text style={st.moreText}>{details ? 'Hide details' : 'More details'}</Text>
+        <Ionicons name={details ? 'chevron-up' : 'chevron-down'} size={14} color={colors.primary} />
+      </Pressable>
+      {details && (
+        <View style={{ gap: 4 }}>
+          <Small>
+            {item.label}{moment ? ` · at ${moment}` : ''}{item.limit != null ? ` · limit ${deg(item.limit)}` : ''}
+            {item.view ? ` · ${item.view} camera` : ''}{item.video_id ? ` · video ${item.video_id}` : ''}
+          </Small>
+          {item.coach_note && <Small>Coach note{item.rule_id ? ` (${item.rule_id})` : ''}: {item.coach_note}</Small>}
+          <Small>Exercise doses are a starting point; adjust them with your coach or physiotherapist.</Small>
+        </View>
       )}
     </Card>
   );
 }
+
+function CueLine({ icon, color, label, text }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; text: string }) {
+  return (
+    <View style={st.cueLine}>
+      <Ionicons name={icon} size={18} color={color} style={{ marginTop: 2 }} />
+      <Text style={[t.body, { flex: 1, color: colors.text }]}><Text style={{ fontWeight: '800' }}>{label}: </Text>{text}</Text>
+    </View>
+  );
+}
+
+function Drill({ icon, name, dose }: { icon: keyof typeof Ionicons.glyphMap; name: string; dose: string }) {
+  return (
+    <View style={st.drill}>
+      <Ionicons name={icon} size={18} color={colors.primary} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontWeight: '700', color: colors.text }}>{name}</Text>
+        {dose ? <Small>{dose}</Small> : null}
+      </View>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  cue: { backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: 12, gap: 8 },
+  cueLine: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
+  drill: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 4 },
+  more: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 4 },
+  moreText: { color: colors.primary, fontWeight: '700', fontSize: 13 },
+});
