@@ -65,6 +65,14 @@ class Action:
     change: str                        # what was changed in the inputs, in plain words
     linked_rules: list[str]            # C4 rules this action belongs to
     apply: Callable[[dict, list, list], tuple[dict, list, list]] = field(repr=False)
+    # technique actions only: {"feature", "value", "target", "limit", "rule"} so the app can draw the change
+    detail: dict = field(default_factory=dict)
+
+
+def technique_target(feature: str, limit: float, rule: str) -> float:
+    """Corrected angle for a breached C2 feature: just inside the published limit, not an ideal 0 deg."""
+    margin = ANGLE_MARGIN[feature]
+    return limit - margin if rule == "above" else limit + margin
 
 
 # ---------------------------------------------------------------------------
@@ -168,7 +176,7 @@ def candidate_actions(workloads: list, c2_rows: list, plan: Optional[dict], toda
         if not st:
             continue
         value, limit, rule = st
-        target = limit - ANGLE_MARGIN[feat] if rule == "above" else limit + ANGLE_MARGIN[feat]
+        target = technique_target(feat, limit, rule)
         title, rule_id = ANGLE_TEXT[feat]
 
         def fix(a, w, c, feat=feat, target=target, limit=limit, rule=rule):
@@ -181,7 +189,8 @@ def candidate_actions(workloads: list, c2_rows: list, plan: Optional[dict], toda
                         f["value"], f["breach"] = target, False
             return a, w, c
         acts.append(Action(f"tech_{feat}", title, "technique", f"{value:g}° -> {target:g}° (limit {limit:g}°)",
-                           [rule_id, "PX-LUMBAR" if rule_id != "BM-KNEE" else "PX-KNEE"], fix))
+                           [rule_id, "PX-LUMBAR" if rule_id != "BM-KNEE" else "PX-KNEE"], fix,
+                           detail={"feature": feat, "value": value, "target": target, "limit": limit, "rule": rule}))
     return acts
 
 
@@ -217,6 +226,7 @@ def simulate(athlete: dict, workloads: list, c2_rows: list, scorer: Scorer,
             "id": act.id, "title": act.title, "category": act.category, "change": act.change,
             "linked_rules": act.linked_rules, "risk": round(risk, 4), "effect": round(effect, 4),
             "tier": tier_of(risk, cutoffs), "meaningful": effect >= MIN_EFFECT,
+            **({"technique": act.detail} if act.detail else {}),
         })
     scenarios.sort(key=lambda s: -s["effect"])
 
