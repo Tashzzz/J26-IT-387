@@ -24,6 +24,8 @@ What is drawn and what is not (honest limits)
     (mostly depth). They cannot be drawn from one camera, so they are listed with a reason instead.
   * The change size is C2's (value -> target). It is applied to the raw frame, whose own angle can
     differ a little from C2's filtered value; both are returned.
+  * `pivot` + `turn_deg` let the app animate the change (actual -> suggested) as the same rotation
+    in small steps, so the animation shows nothing that the static drawing does not.
   * The suggested skeleton is a TARGET for coach review, not an instruction: technique changes are
     made gradually with a coach (see notes).
 
@@ -219,7 +221,7 @@ def _item(feature: str, c1: dict, c2_row: dict, change: dict, view: str) -> dict
         "limit": change.get("limit", f.get("threshold")), "rule": change.get("rule", f.get("rule")),
         "drawable": False, "reason": None,
         "drawn_before": None, "drawn_after": None,
-        "actual": None, "suggested": None, "moved": [],
+        "actual": None, "suggested": None, "moved": [], "pivot": None, "turn_deg": None,
     }
 
     if feature in NOT_DRAWABLE:
@@ -266,14 +268,16 @@ def _item(feature: str, c1: dict, c2_row: dict, change: dict, view: str) -> dict
                 moved[k] = _rotate(moved[k], pivot, sign * turn)
         after = spec["measure"](moved)
         if math.isfinite(after) and (best is None or abs(after - want) < abs(best[0] - want)):
-            best = (after, moved)
-    after, suggested = best
+            best = (after, moved, sign * turn)
+    after, suggested, signed_turn = best
 
     item.update({
         "frame": idx, "drawable": True,
         "drawn_before": round(before, 1), "drawn_after": round(after, 1),
         "actual": _round(pts), "suggested": _round(suggested),
         "moved": [k for k in spec["moved"] if pts[k] is not None],
+        # rotate `moved` about `pivot` by t * turn_deg (t = 0..1) to animate actual -> suggested exactly
+        "pivot": [round(pivot[0], 4), round(pivot[1], 4)], "turn_deg": round(signed_turn, 3),
     })
     return item
 

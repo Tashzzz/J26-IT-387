@@ -365,7 +365,8 @@ def athlete_technique_view(aid: int):
                     "action": technique_view.ANGLE_TEXT[ch["feature"]][0], "event": f.get("event"), "frame": None,
                     "value": f.get("value"), "target": ch["target"], "limit": ch["limit"], "rule": ch["rule"],
                     "drawable": False, "drawn_before": None, "drawn_after": None,
-                    "actual": None, "suggested": None, "moved": [], "video_id": vid,
+                    "actual": None, "suggested": None, "moved": [], "pivot": None, "turn_deg": None,
+                    "video_id": vid,
                     "reason": f"The keypoints of video '{vid}' are not on this server. Analyse the video again "
                               "in the Analyse tab to see the drawing.",
                 })

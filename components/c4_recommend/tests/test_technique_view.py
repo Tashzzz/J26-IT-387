@@ -253,3 +253,34 @@ def test_drawn_angles_agree_with_c2_angle_code():
     c2_after = float(angles.trunk_tilt_2d(s[23], s[24], s[11], s[12]))
     assert c2_after == pytest.approx(it["drawn_after"], abs=0.2)
     assert c2_after == pytest.approx(it["drawn_before"] + it["target"] - it["value"], abs=0.2)
+
+
+# ---------------------------------------------------------------------------
+# animation: the app rotates `moved` about `pivot` by t * turn_deg (same formula as _rotate)
+# ---------------------------------------------------------------------------
+def _app_rotate(p, c, deg):
+    t = math.radians(deg)
+    dx, dy = p[0] - c[0], p[1] - c[1]
+    return [c[0] + dx * math.cos(t) - dy * math.sin(t), c[1] + dx * math.sin(t) + dy * math.cos(t)]
+
+
+@pytest.mark.parametrize("view,c2,feature,measure", [
+    ("front", _c2(tlf=45, knee=35), "trunk_lateral_flexion_deg", lambda p: tv.trunk_tilt(p)),
+    ("side", _c2(tlf=30, knee=20, tlf_method="3d"), "front_knee_flexion_release_deg",
+     lambda p: tv.knee_flexion(p, tv.L_HIP, tv.L_KNEE, tv.L_ANKLE)),
+])
+def test_pivot_and_turn_reproduce_the_suggested_skeleton(view, c2, feature, measure):
+    it = _item(tv.build_view(_c1(_pose(45 if view == "front" else 30), view), c2), feature)
+    assert it["pivot"] is not None and it["turn_deg"] != 0
+    end = [(_app_rotate(p, it["pivot"], it["turn_deg"]) if i in it["moved"] else p) for i, p in enumerate(it["actual"])]
+    for a, b in zip(end, it["suggested"]):
+        assert (a is None) == (b is None)
+        if a is not None:
+            assert a == pytest.approx(b, abs=2e-4)
+    half = [(_app_rotate(p, it["pivot"], it["turn_deg"] / 2) if i in it["moved"] else p) for i, p in enumerate(it["actual"])]
+    assert measure(half) == pytest.approx((it["drawn_before"] + it["drawn_after"]) / 2, abs=0.2)   # angle moves evenly
+
+
+def test_not_drawn_items_have_no_animation_data():
+    it = _item(tv.build_view(_c1(_pose(45), "side"), _c2(tlf=45, knee=35, tlf_method="3d")), "trunk_lateral_flexion_deg")
+    assert it["pivot"] is None and it["turn_deg"] is None
