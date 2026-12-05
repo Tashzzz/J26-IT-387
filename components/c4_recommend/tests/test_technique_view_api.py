@@ -82,6 +82,7 @@ def test_athlete_view_explains_when_keypoints_are_not_on_the_server(tmp_path, mo
     it = r.json()["items"][0]
     assert not it["drawable"] and "Analyse the video again" in it["reason"]
     assert it["value"] == 50 and it["target"] == 35.0
+    assert it["cue"]["do"] and it["practice"] and it["exercises"]          # advice still given without a drawing
 
 
 def test_athlete_view_uses_the_c1_run_of_the_same_video(tmp_path, monkeypatch):
@@ -101,6 +102,7 @@ def test_athlete_view_uses_the_c1_run_of_the_same_video(tmp_path, monkeypatch):
     it = body["items"][0]
     assert it["drawable"] and it["video_id"] == "CLIP_Y" and it["view"] == "front"
     assert it["drawn_after"] == pytest.approx(35, abs=0.1)                  # 50 -> 35, the what-if target
+    assert it["guide"]["reference_label"] == "upright" and it["cue"]["do"]
     assert body["videos"] == [{"video_id": "CLIP_Y", "view": "front", "bowling_arm": "right"}]
 
 

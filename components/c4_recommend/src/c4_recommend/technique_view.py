@@ -38,6 +38,38 @@ from typing import Optional
 
 from .whatif import ANGLE_LIMITS, ANGLE_TEXT, technique_target
 
+_KB: Optional[dict] = None
+
+
+def _kb() -> dict:
+    global _KB
+    if _KB is None:
+        from .engine import load_kb
+        _KB = load_kb()
+    return _KB
+
+
+def coaching(feature: str, kb: Optional[dict] = None) -> dict:
+    """Plain-language cue, coach-led practice drills and strength exercises for one feature (knowledge base)."""
+    kb = kb or _kb()
+    cue = (kb.get("technique_cues") or {}).get(feature) or {}
+    rules = {r["id"]: r for r in kb.get("rules", [])}
+    rule = rules.get(cue.get("rule")) or {}
+    ex_rule = rules.get(cue.get("exercise_rule")) or {}
+    exercises = []
+    for eid in ex_rule.get("exercises", []):
+        e = (kb.get("exercises") or {}).get(eid)
+        if e:
+            exercises.append({"id": eid, "name": e.get("name", eid), "dose": e.get("dose"), "targets": e.get("targets")})
+    return {
+        "cue": {k: cue[k] for k in ("do", "avoid", "feel") if cue.get(k)} or None,
+        "practice": list(cue.get("practice") or []),
+        "exercises": exercises,
+        "exercise_plan": ex_rule.get("action"),
+        "coach_note": rule.get("action"),
+        "rule_id": rule.get("id"),
+    }
+
 # MediaPipe 33-landmark indices (contracts/README.md)
 NOSE = 0
 L_SHOULDER, R_SHOULDER = 11, 12
@@ -114,6 +146,18 @@ def _rotate(p: Point, centre: Point, deg: float) -> Point:
             centre[1] + dx * math.sin(t) + dy * math.cos(t))
 
 
+def _unit(v: Point) -> Point:
+    n = math.hypot(*v)
+    return (v[0] / n, v[1] / n) if n > 1e-9 else (0.0, -1.0)
+
+
+def guide_angle(guide: dict, pts: list) -> float:
+    """Angle between the guide's reference direction and vertex -> mean(ray keypoints), degrees."""
+    ray = [pts[k] for k in guide["ray"]]
+    end = (sum(p[0] for p in ray) / len(ray), sum(p[1] for p in ray) / len(ray))
+    return _angle_between(tuple(guide["reference_dir"]), _sub(end, tuple(guide["vertex"])))
+
+
 def _mid(a: Point, b: Point) -> Point:
     return (a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0
 
@@ -141,11 +185,17 @@ def _spec(feature: str, bowling_arm: str) -> dict:
     if feature == "trunk_lateral_flexion_deg":
         need = [L_SHOULDER, R_SHOULDER, L_HIP, R_HIP]
         return {"need": need, "moved": UPPER_BODY,
-                "pivot": lambda p: _mid(p[L_HIP], p[R_HIP]), "measure": trunk_tilt}
+                "pivot": lambda p: _mid(p[L_HIP], p[R_HIP]), "measure": trunk_tilt,
+                # angle guide: straight up from the mid-hip vs mid-hip -> mid-shoulder
+                "reference": lambda p: (0.0, -1.0), "ray": [L_SHOULDER, R_SHOULDER],
+                "reference_label": "upright"}
     leg = _front_leg(bowling_arm)
     return {"need": [leg["hip"], leg["knee"], leg["ankle"]], "moved": leg["shank"],
             "pivot": lambda p, k=leg["knee"]: p[k],
-            "measure": lambda p, leg=leg: knee_flexion(p, leg["hip"], leg["knee"], leg["ankle"])}
+            "measure": lambda p, leg=leg: knee_flexion(p, leg["hip"], leg["knee"], leg["ankle"]),
+            # angle guide: the thigh line carried on past the knee (= straight leg) vs knee -> ankle
+            "reference": lambda p, leg=leg: _unit(_sub(p[leg["knee"]], p[leg["hip"]])), "ray": [leg["ankle"]],
+            "reference_label": "straight leg"}
 
 
 def _frame_points(frame: dict) -> list:
@@ -221,7 +271,8 @@ def _item(feature: str, c1: dict, c2_row: dict, change: dict, view: str) -> dict
         "limit": change.get("limit", f.get("threshold")), "rule": change.get("rule", f.get("rule")),
         "drawable": False, "reason": None,
         "drawn_before": None, "drawn_after": None,
-        "actual": None, "suggested": None, "moved": [], "pivot": None, "turn_deg": None,
+        "actual": None, "suggested": None, "moved": [], "pivot": None, "turn_deg": None, "guide": None,
+        **coaching(feature),
     }
 
     if feature in NOT_DRAWABLE:
@@ -278,6 +329,11 @@ def _item(feature: str, c1: dict, c2_row: dict, change: dict, view: str) -> dict
         "moved": [k for k in spec["moved"] if pts[k] is not None],
         # rotate `moved` about `pivot` by t * turn_deg (t = 0..1) to animate actual -> suggested exactly
         "pivot": [round(pivot[0], 4), round(pivot[1], 4)], "turn_deg": round(signed_turn, 3),
+        # angle guide: draw a line from `vertex` along `reference_dir` and an arc to vertex -> mean(`ray`);
+        # the arc's angle is the measured angle (drawn_before on `actual`, drawn_after on `suggested`)
+        "guide": {"vertex": [round(pivot[0], 4), round(pivot[1], 4)],
+                  "reference_dir": [round(c, 6) for c in spec["reference"](pts)],
+                  "ray": list(spec["ray"]), "reference_label": spec["reference_label"]},
     })
     return item
 
