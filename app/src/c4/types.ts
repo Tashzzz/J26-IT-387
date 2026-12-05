@@ -214,6 +214,11 @@ export interface TechniqueItem {
   top_view: TopView | null;
   /** plain-language coaching (knowledge base technique_cues), given even when nothing is drawn */
   bowler_title?: string | null;
+  /** bowler Fix-it plan (knowledge base): body part, why in plain words, self-check question */
+  body_part?: 'lower_back_lean' | 'front_knee' | 'lower_back_twist' | null;
+  body_label?: string | null;
+  why_plain?: string | null;
+  check_question?: string | null;
   cue: { do?: string; avoid?: string; feel?: string } | null;
   practice: { name: string; dose: string }[];
   exercises: { id: string; name: string; dose: string | null; targets: string | null }[];
@@ -255,6 +260,7 @@ export interface TechniqueViewResult {
   message?: string;
   synthetic?: boolean;
   action_type?: ActionType | null;
+  fix_plan?: { protect?: string | null; pain?: string | null; check_after?: string | null } | null;
 }
 
 export interface WhatIfResult {

@@ -12,7 +12,7 @@ import { c4 } from '../../src/api/c4';
 import { useC4 } from '../../src/c4/C4Context';
 import { SkeletonView } from '../../src/c4/SkeletonView';
 import { ActionTypeCard } from '../../src/c4/ActionTypeCard';
-import { BowlerGuide } from '../../src/c4/BowlerGuide';
+import { FixIt } from '../../src/c4/FixIt';
 import { Bowler3D } from '../../src/c4/Bowler3D';
 import { EvidenceFrames } from '../../src/c4/TwistViews';
 import { colors } from '../../src/c4/theme';
@@ -22,8 +22,6 @@ import { Banner, Body, Button, Card, Chips, H, Label, Loading, Pill, Screen, Sma
 const MOMENT: Record<string, string> = {
   release: 'ball release', ffc: 'front-foot contact', bfc: 'back-foot contact', bfc_to_ffc: 'back-foot to front-foot contact',
 };
-// Twists are explained by the action-type card in bowler mode (no degrees); coach mode shows the detail.
-const TWISTS = new Set(['shoulder_counter_rotation_deg', 'hip_shoulder_separation_bfc_deg']);
 type Mode = 'bowler' | 'coach';
 
 /** Fill in lists an older backend does not send yet, so the screen never crashes on a version mismatch. */
@@ -40,6 +38,7 @@ function normalise(raw: TechniqueViewResult): TechniqueViewResult & { outdated: 
       confidence: it.confidence ?? 'unknown', confidence_note: it.confidence_note ?? '',
     })),
     notes: raw.notes ?? [],
+    fix_plan: raw.fix_plan ?? null,
     bones: raw.bones ?? [],
     action_type: at ? { ...at, steps: at.steps ?? [], because: at.because ?? [], one_thing: at.one_thing ?? null,
       check: at.check ?? null, cue: at.cue ?? null, drill: at.drill ?? null } : at,
@@ -103,8 +102,8 @@ export default function TechniqueScreen() {
 
       {mode === 'bowler' ? (
         <Card>
-          <H>What to work on</H>
-          <Body>Work on one thing at a time, with your coach.</Body>
+          <H>Fix it</H>
+          <Body>The red parts are where your video shows a risk. Tap one to see how to fix it. Work on one thing at a time, with your coach.</Body>
         </Card>
       ) : (
         <Card>
@@ -130,9 +129,11 @@ export default function TechniqueScreen() {
         </Banner>
       )}
 
-      {data.action_type && (mode === 'bowler'
-        ? <BowlerGuide action={data.action_type} onFilm={demo ? undefined : () => router.push('/analyse')} />
-        : <ActionTypeCard action={data.action_type} mode={mode} />)}
+      {mode === 'bowler' && (
+        <FixIt items={data.items} action={data.action_type} fixPlan={data.fix_plan} athleteId={demo ? null : athlete?.id ?? null}
+          onFilm={demo ? undefined : () => router.push('/analyse')} />
+      )}
+      {mode === 'coach' && data.action_type && <ActionTypeCard action={data.action_type} mode={mode} />}
 
       {data.message && <Card><Body muted>{data.message}</Body></Card>}
       {mode === 'coach' && !data.message && data.items.length > 0 && drawn === 0 && (
@@ -141,11 +142,9 @@ export default function TechniqueScreen() {
         </Banner>
       )}
 
-      {data.items
-        .filter((it) => mode === 'coach' || !TWISTS.has(it.feature))
-        .map((it) => mode === 'coach'
-          ? <ItemCard key={`${it.video_id ?? ''}-${it.feature}`} item={it} bones={data.bones} onOpen={(path) => router.push(path)} />
-          : <BowlerItemCard key={`${it.video_id ?? ''}-${it.feature}`} item={it} />)}
+      {mode === 'coach' && data.items.map((it) => (
+        <ItemCard key={`${it.video_id ?? ''}-${it.feature}`} item={it} bones={data.bones} onOpen={(path) => router.push(path)} />
+      ))}
 
       {mode === 'coach' ? (
         <View style={{ gap: 10 }}>
@@ -158,29 +157,6 @@ export default function TechniqueScreen() {
         ? athlete ? <Button title={`Back to ${athlete.bowler_id}`} variant="secondary" icon="person-outline" onPress={() => switchTo(false)} /> : null
         : <Button title="See a demo with sample videos" variant="secondary" icon="flask-outline" onPress={() => switchTo(true)} />}
     </Screen>
-  );
-}
-
-/** Bowler mode: one thing to do and one way to practise it, in words. No drawing, degrees or warnings. */
-function BowlerItemCard({ item }: { item: TechniqueItem }) {
-  return (
-    <Card>
-      <Text style={st.title}>{item.bowler_title ?? item.action}</Text>
-      {item.cue?.do && (
-        <View style={st.cue}>
-          <Text style={st.oneLabel}>The one thing to do</Text>
-          <Text style={st.oneText}>{item.cue.do}</Text>
-          {item.cue.feel && <Text style={st.cueText}>Tip: {item.cue.feel}</Text>}
-        </View>
-      )}
-      {item.practice[0] && (
-        <View style={{ gap: 6 }}>
-          <Label>Practise it</Label>
-          <Drill icon="football-outline" name={item.practice[0].name} dose={item.practice[0].dose} />
-        </View>
-      )}
-      <Small>Practise for about two weeks, then film again to see if it has changed.</Small>
-    </Card>
   );
 }
 
