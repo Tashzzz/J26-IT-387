@@ -7,7 +7,7 @@
 // bowler's own numbers. Plays once, holds the right position with green labels, then can be replayed.
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Line, type Pt } from './SkeletonView';
 import { colors } from './theme';
@@ -130,29 +130,26 @@ function twistFigure(w: number, apart: number, t: number): ReactNode[] {
 export function FixAnimation({ kind, from, to }: { kind: FixKind; from: number | null; to: number | null }) {
   const [w, setW] = useState(0);
   const [ms, setMs] = useState(0);
-  const [run, setRun] = useState(0);
+  const [run, setRun] = useState(0);                               // 0 = not started: wrong pose + Play button
   const start = useRef<number | null>(null);
 
+  // Plays only when the bowler taps Play (so it is never missed while scrolled away). The bowler asked for it,
+  // so it also plays when the phone's "reduce motion" setting is on. A timer drives it, which works everywhere.
   useEffect(() => {
-    let raf = 0;
-    let cancelled = false;
-    AccessibilityInfo.isReduceMotionEnabled?.().then((reduce) => {
-      if (cancelled) return;
-      if (reduce) { setMs(TOTAL); return; }
-      start.current = null;
-      const tick = (now: number) => {
-        if (start.current == null) start.current = now;
-        const e = now - start.current;
-        setMs(Math.min(e, TOTAL));
-        if (e < TOTAL) raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    }).catch(() => setMs(TOTAL));
-    return () => { cancelled = true; cancelAnimationFrame(raf); };
+    if (run === 0) { setMs(0); return; }
+    start.current = Date.now();
+    setMs(0);
+    const id = setInterval(() => {
+      const e = Date.now() - (start.current ?? Date.now());
+      setMs(Math.min(e, TOTAL));
+      if (e >= TOTAL) clearInterval(id);
+    }, 33);
+    return () => clearInterval(id);
   }, [run, kind]);
 
   const t = ms <= HOLD_WRONG ? 0 : ease(Math.min(1, (ms - HOLD_WRONG) / MOVE));
-  const finished = ms >= HOLD_WRONG + MOVE;
+  const finished = run > 0 && ms >= HOLD_WRONG + MOVE;
+  const idle = run === 0;
 
   // start and end positions: the knee and twist start from the bowler's numbers; the lean shows the tip
   let nodes: ReactNode[] = [];
@@ -184,6 +181,14 @@ export function FixAnimation({ kind, from, to }: { kind: FixKind; from: number |
           <Text style={[s.badgeText, { color: finished || t === 0 ? '#04212A' : colors.text }]}>{finished ? 'Right' : t > 0 ? 'Changing…' : 'Now'}</Text>
         </View>
         <Text style={s.view}>{view}</Text>
+        {idle && (
+          <Pressable onPress={() => setRun(1)} accessibilityRole="button" accessibilityLabel="Play: watch the change" style={s.playWrap}>
+            <View style={s.play}>
+              <Ionicons name="play" size={22} color="#04212A" />
+              <Text style={s.playText}>Play: watch the change</Text>
+            </View>
+          </Pressable>
+        )}
         {finished && (
           <Pressable onPress={() => setRun((r) => r + 1)} accessibilityRole="button" accessibilityLabel="Play the animation again" style={s.replay}>
             <Ionicons name="refresh" size={16} color={colors.text} />
@@ -205,6 +210,9 @@ const s = StyleSheet.create({
   badgeText: { fontSize: 13, fontWeight: '800' },
   view: { position: 'absolute', right: 12, top: 12, color: colors.muted, fontSize: 11, fontWeight: '700' },
   replay: { position: 'absolute', right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.cardAlt, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  playWrap: { position: 'absolute', left: 0, right: 0, bottom: 14, alignItems: 'center' },
+  play: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
+  playText: { color: '#04212A', fontWeight: '800', fontSize: 15 },
   replayText: { color: colors.text, fontWeight: '700', fontSize: 13 },
   caption: { fontSize: 16, fontWeight: '800' },
   small: { color: colors.muted, fontSize: 12 },
