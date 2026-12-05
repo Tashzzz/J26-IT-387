@@ -172,6 +172,7 @@ what-if target ─────────────┘
 | Same targets as the model check | `whatif.technique_target()` is used by both; what-if scenarios now carry `technique: {feature, value, target, limit, rule}` |
 | Drawn only when it is honest | only angles C2 measured in 2-D from a suitable camera (trunk: front/rear, knee: side). Shoulder counter-rotation and hip-shoulder separation are twists about the vertical axis and are explained, not drawn. Missing keypoints at the event (±1 frame) → explained, never guessed |
 | Change size | C2's (value → target), applied to the raw frame; both the C2 value and the frame's own angle are shown |
+| Animation | the app plays the change (red → green and back) as the same rotation in small steps: the API returns `pivot` and `turn_deg`, so the animation shows nothing the still drawing does not. Play/pause, still views (Both / Now / Suggested), and the phone's reduce-motion setting starts on the still view |
 | Safety | the green skeleton is a target for coach review; technique is changed step by step (note on the screen) |
 | Tests | `tests/test_technique_view.py` (geometry, limits, bad input, agreement with C2's own angle code), `tests/test_technique_view_api.py` |
 
@@ -187,7 +188,7 @@ python -m venv .venv
 pip install -r requirements.txt
 pip install -e .
 
-python -m pytest                    # 435 tests: unit, rule coverage, contracts, API, bad input, model check, week planner, technique view
+python -m pytest                    # 438 tests: unit, rule coverage, contracts, API, bad input, model check, week planner, technique view
 python -m c4_recommend --c3 ../../contracts/samples/c3_sample.json --c2 ../../contracts/samples/c2_sample.json
 python experiments/evaluate.py      # expert-agreement sheet + latency
 ```
