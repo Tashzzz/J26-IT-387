@@ -91,6 +91,9 @@ export default function WhatIfScreen() {
             <Small>Change tested: {x.change}</Small>
             <ProgressBar value={Math.max(0, x.effect) / maxEffect} color={x.meaningful ? colors.ok : colors.borderStrong} />
             <Small>Risk {pts(data.base_risk)} → {pts(x.risk)} · {CAT[x.category].label}</Small>
+            {x.category === 'technique' && (
+              <Button title="See the change on the body" size="sm" variant="secondary" icon="body-outline" onPress={() => router.push('/technique')} />
+            )}
           </Card>
         ))}
       </Section>

@@ -35,6 +35,7 @@ export default function RootLayout() {
           <Stack.Screen name="why/[ruleId]" options={{ title: 'Why this action?' }} />
           <Stack.Screen name="plan-history" options={{ title: 'Plan history' }} />
           <Stack.Screen name="whatif" options={{ title: 'Model check' }} />
+          <Stack.Screen name="technique" options={{ title: 'Technique view' }} />
           <Stack.Screen name="week-plan" options={{ title: 'Week planner' }} />
           <Stack.Screen name="feedback" options={{ title: 'Review this plan', presentation: 'modal' }} />
           <Stack.Screen name="reliability" options={{ title: 'Camera setup guide' }} />
