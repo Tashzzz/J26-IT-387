@@ -322,3 +322,16 @@ def test_angle_guide_measures_the_same_angle(view, c2, feature):
     assert tv.guide_angle(g, it["actual"]) == pytest.approx(it["drawn_before"], abs=0.1)
     assert tv.guide_angle(g, it["suggested"]) == pytest.approx(it["drawn_after"], abs=0.1)
     assert math.hypot(*g["reference_dir"]) == pytest.approx(1.0, abs=1e-5)
+
+
+def test_notes_say_the_injury_benefit_is_not_proven():
+    notes = " ".join(tv.build_view(_c1(_pose(45), "front"), _c2(tlf=45, knee=35))["notes"]).lower()
+    assert "not proven" in notes and "coach" in notes
+
+
+def test_cues_do_not_claim_to_protect_the_back():
+    """Cues describe the movement; the injury link is in the rule's evidence, not promised in a cue."""
+    for feat in ("trunk_lateral_flexion_deg", "front_knee_flexion_release_deg", "front_knee_flexion_ffc_deg",
+                 "shoulder_counter_rotation_deg"):
+        text = " ".join(tv.coaching(feat)["cue"].values()).lower()
+        assert "lower back" not in text and "spine" not in text and "injur" not in text and "prevent" not in text

@@ -115,6 +115,8 @@ NOT_DRAWABLE = {
                                        "a picture, so only the numbers are given.",
 }
 NOTES = [
+    "These angles are linked to back injury in research, but it is not proven that changing them prevents "
+    "injury, and studies do not all agree. The target is a guide for your coach, not a guarantee.",
     "The green skeleton is a target for the coach to review, not an instruction to copy at once.",
     "Change technique step by step over several weeks with a coach - a sudden change can cause injury.",
     "Only the joint the advice is about is moved; the rest of the body is drawn as recorded.",
