@@ -51,3 +51,11 @@ def test_the_delivery_with_most_twist_decides():
 def test_not_mixed_has_no_drill():
     r = classify([_row(scr=15, sep=10)])
     assert r["cue"] is None and r["drill"] is None and "Keep" in r["target"]
+
+
+def test_why_says_link_not_cause():
+    for scr in (34, 10):
+        why = classify([_row(scr=scr)])["why"].lower()
+        assert "cause" not in why and "prevent" not in why and "lowers" not in why
+    assert "link" in classify([_row(scr=34)])["why"].lower()
+    assert "film again" in classify([_row(scr=34)])["recheck"].lower()

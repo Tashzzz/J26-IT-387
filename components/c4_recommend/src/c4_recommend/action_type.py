@@ -35,18 +35,23 @@ TEXT = {
         "summary": "Your hips and shoulders point different ways when your back foot lands, or your shoulders twist "
                    "back against your hips. Coaches call this a mixed action.",
         "target": "Get your hips and shoulders pointing the same way: both side-on, or both front-on.",
+        "why": "In research, young fast bowlers with a mixed action had more lower-back stress injuries. "
+               "That is a link found in research, not a promise.",
     },
     "not_mixed": {
         "title": "No mixed action found",
         "summary": "Your hips and shoulders look like they point the same way. Keep it like that.",
         "target": "Keep your hips and shoulders turning together.",
+        "why": "Hips and shoulders turning together is the action type with the least twist on the lower back.",
     },
     "unknown": {
         "title": "Action type not known",
         "summary": "The video did not give the two angles needed to tell the action type.",
         "target": "Film the delivery again; a camera from behind or in front shows the hips and shoulders best.",
+        "why": "Without the two angles the app cannot say whether your action is mixed.",
     },
 }
+RECHECK = "Practise for about two weeks, then film again to see if it has changed."
 CONFIDENCE_NOTE = ("Both angles are twists that one phone camera cannot measure accurately, so this is an estimate. "
                    "Check it on the video with your coach.")
 SUBTYPE_NOTE = ("Side-on, semi-open and front-on are not told apart: that needs the shoulder angle at back-foot "
@@ -82,7 +87,7 @@ def classify(c2_rows: list, kb: Optional[dict] = None) -> dict:
     out = {"type": kind, **TEXT[kind], "because": because, "video_id": row.get("video_id"),
            "confidence": "low" if kind != "unknown" else "unknown",
            "confidence_note": CONFIDENCE_NOTE, "subtype_note": SUBTYPE_NOTE, "source": SOURCE,
-           "cue": None, "drill": None}
+           "cue": None, "drill": None, "recheck": RECHECK}
     if kind == "mixed":                  # one cue and one drill for the bowler, from the knowledge base
         from .technique_view import coaching
         c = coaching("shoulder_counter_rotation_deg", kb)
