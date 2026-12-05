@@ -109,13 +109,10 @@ DRAWABLE = {
     "front_knee_flexion_ffc_deg": ("side",),
 }
 NOT_DRAWABLE = {
-    "shoulder_counter_rotation_deg": "This is a twist of the shoulders about the vertical axis, mostly towards or "
-                                     "away from the camera. One camera cannot show it on your body, so it is not "
-                                     "drawn. Below are your real frames to check by eye and a diagram from above "
-                                     "that explains the twist.",
-    "hip_shoulder_separation_bfc_deg": "This is a twist about the vertical axis. One camera cannot show it on your "
-                                       "body, so it is not drawn. Below are your real frames and a diagram from "
-                                       "above that explains it.",
+    "shoulder_counter_rotation_deg": "A phone can't measure this twist well, so it is not drawn on your body. "
+                                     "The 3D figure below shows what the twist means, using your numbers.",
+    "hip_shoulder_separation_bfc_deg": "A phone can't measure this twist well, so it is not drawn on your body. "
+                                       "The 3D figure below shows what it means, using your numbers.",
 }
 NOTES = [
     "These angles are linked to back injury in research, but it is not proven that changing them prevents "
@@ -264,11 +261,12 @@ def worst_rows(c2_rows: list) -> dict:
 CONFIDENCE_NOTE = {
     "good": "Measured in the camera's image plane from a suitable view: the most reliable kind of angle from one phone.",
     "limited": "Estimated from depth by one camera: treat it as approximate and check it on the video.",
-    "low": "One phone camera cannot measure this well (it needs depth). Check it on the "
-           "video with your coach before changing technique.",
+    "low": "A phone can't measure this angle accurately. Check it on the video with your coach before you "
+           "change anything.",
     "unknown": "The camera view of this angle is not known, so its accuracy is not known.",
 }
 EVIDENCE_EVENTS = (("bfc", "Back-foot contact"), ("ffc", "Front-foot contact"))
+EVIDENCE_VIEWS = ("front", "rear")   # views where the shoulder and hip lines show their width
 TWIST_TEXT = {
     "shoulder_counter_rotation_deg": "How far the shoulders turn away from the hips during the delivery stride",
     "hip_shoulder_separation_bfc_deg": "The angle between the hip line and the shoulder line at back-foot contact",
@@ -277,8 +275,11 @@ TWIST_TEXT = {
 
 def _evidence(c1: Optional[dict], c2_row: dict) -> list:
     """The bowler's own 2-D skeleton at back-foot and front-foot contact, unchanged, so a coach can look at the
-    shoulder line and hip line on the real frames. Nothing is moved or drawn on top."""
+    shoulder line and hip line on the real frames. Nothing is moved or drawn on top. Front / rear views only."""
     if not c1:
+        return []
+    # From the side both shoulders and both hips overlap in the picture, so the frames show nothing of the twist.
+    if str((c1.get("conditions") or {}).get("angle") or "") not in EVIDENCE_VIEWS:
         return []
     frames = c1.get("frames") or []
     events = c2_row.get("events") or {}
@@ -292,8 +293,8 @@ def _evidence(c1: Optional[dict], c2_row: dict) -> list:
 
 
 def _top_view(feature: str, value, target, limit) -> Optional[dict]:
-    """Numbers for a schematic seen from above (hip line fixed, shoulder line turned by the angle).
-    It explains what the twist IS; it is not drawn from the video."""
+    """Numbers for the 3D illustration (a generic bowler whose shoulders turn by the angle against the hips).
+    It explains what the twist IS using the bowler's numbers; it is not the bowler's body from the video."""
     if feature not in TWISTS or value is None or target is None:
         return None
     return {"now_deg": round(float(value), 1), "target_deg": round(float(target), 1),

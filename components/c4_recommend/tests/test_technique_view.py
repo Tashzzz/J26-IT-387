@@ -144,7 +144,7 @@ def test_missing_method_falls_back_to_the_camera_view():
 def test_twist_about_the_vertical_axis_is_listed_with_a_reason():
     v = tv.build_view(_c1(_pose(45), "front"), _c2(tlf=45, knee=35, scr=36))
     it = _item(v, "shoulder_counter_rotation_deg")
-    assert not it["drawable"] and "vertical axis" in it["reason"]
+    assert not it["drawable"] and "twist" in it["reason"]
     assert it["target"] == 28.0
 
 
@@ -356,8 +356,8 @@ def test_confidence_follows_c2_reliability(feature, f, expected):
     assert feature_confidence(feature, f) == expected
 
 
-def _scr_c1_and_row():
-    c1 = _c1(_pose(30), "side")
+def _scr_c1_and_row(view="front"):
+    c1 = _c1(_pose(30), view)
     for i in (2, 4):                                                    # body at BFC (2) and FFC (4) too
         c1["frames"][i] = {**c1["frames"][5]}
     return c1, _c2(tlf=30, knee=35, tlf_method="3d", scr=36)
@@ -366,7 +366,7 @@ def _scr_c1_and_row():
 def test_twist_gets_low_confidence_real_frames_and_a_schematic():
     c1, row = _scr_c1_and_row()
     it = _item(tv.build_view(c1, row), "shoulder_counter_rotation_deg")
-    assert not it["drawable"] and it["confidence"] == "low" and "cannot measure this well" in it["confidence_note"]
+    assert not it["drawable"] and it["confidence"] == "low" and "can't measure" in it["confidence_note"]
     assert [e["event"] for e in it["evidence"]] == ["bfc", "ffc"]
     assert [e["frame"] for e in it["evidence"]] == [2, 4]
     for e in it["evidence"]:                                            # the real keypoints, unchanged
@@ -395,7 +395,7 @@ def test_item_without_keypoints_keeps_advice_and_schematic():
     row = _c2(tlf=50, knee=35, scr=36)
     ch = next(c for c in tv.changes_from_breaches(row) if c["feature"] == "shoulder_counter_rotation_deg")
     it = tv.item_without_keypoints("shoulder_counter_rotation_deg", row, ch, "not on server")
-    assert "vertical axis" in it["reason"]                              # the twist reason, not the server one
+    assert "twist" in it["reason"]                              # the twist reason, not the server one
     assert it["top_view"] and it["cue"] and it["confidence"] == "low" and it["evidence"] == []
     ch = next(c for c in tv.changes_from_breaches(row) if c["feature"] == "trunk_lateral_flexion_deg")
     assert tv.item_without_keypoints("trunk_lateral_flexion_deg", row, ch, "not on server")["reason"] == "not on server"
@@ -406,3 +406,10 @@ def test_what_if_marks_twist_actions_low_confidence():
     r = simulate({"bowler_id": "B01"}, [], [row], lambda a, w, c: 0.5, today=date(2026, 12, 1))
     scr = next(s for s in r["scenarios"] if s["id"] == "tech_shoulder_counter_rotation_deg")
     assert scr["technique"]["confidence"] == "low"
+
+
+def test_side_view_gives_no_evidence_frames():
+    """From the side the shoulder and hip lines overlap, so the frames would show nothing of the twist."""
+    c1, row = _scr_c1_and_row("side")
+    it = _item(tv.build_view(c1, row), "shoulder_counter_rotation_deg")
+    assert it["evidence"] == [] and it["top_view"] is not None
