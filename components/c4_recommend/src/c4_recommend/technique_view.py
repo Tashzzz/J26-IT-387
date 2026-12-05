@@ -41,6 +41,11 @@ from .whatif import ANGLE_LIMITS, ANGLE_TEXT, TWISTS, feature_confidence, techni
 _KB: Optional[dict] = None
 
 
+def classify(c2_rows: list) -> dict:
+    from .action_type import classify as _classify   # local import: action_type uses coaching() from here
+    return _classify(c2_rows)
+
+
 def _kb() -> dict:
     global _KB
     if _KB is None:
@@ -423,4 +428,5 @@ def build_view(c1: dict, c2_row: dict, changes: Optional[list] = None) -> dict:
         "items": items,
         "bones": [list(b) for b in BONES],
         "notes": list(NOTES),
+        "action_type": classify([c2_row]),
     }

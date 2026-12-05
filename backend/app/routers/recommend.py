@@ -329,7 +329,8 @@ def athlete_technique_view(aid: int):
     c2_rows = [r for r in (upstream.get("c2") or []) if r.get("bowler_id") == a["bowler_id"]]
     worst = technique_view.worst_rows(c2_rows)
     out = {"bowler_id": a["bowler_id"], "items": [], "videos": [],
-           "bones": [list(b) for b in technique_view.BONES], "notes": list(technique_view.NOTES)}
+           "bones": [list(b) for b in technique_view.BONES], "notes": list(technique_view.NOTES),
+           "action_type": technique_view.classify(c2_rows)}
     if not worst:
         out["message"] = ("No technique angle is over its limit, so there is no body change to show. "
                           "Keep the current action and follow the plan.")
@@ -380,7 +381,8 @@ def technique_view_demo():
         raise HTTPException(503, f"The demo needs C2's code (components/c2_biomech): {e}")
 
     out = {"bowler_id": "SYNTHETIC", "synthetic": True, "items": [], "videos": [],
-           "bones": [list(b) for b in technique_view.BONES], "notes": list(technique_view.NOTES)}
+           "bones": [list(b) for b in technique_view.BONES], "notes": list(technique_view.NOTES),
+           "action_type": None}
     for side in (False, True):
         c1 = make_delivery(video_id="SYN_D02_side_10m" if side else "SYN_D01_front_10m")
         c1.pop("_truth", None)
@@ -390,6 +392,8 @@ def technique_view_demo():
                 f["landmarks"] = [None if p is None else [p[2], p[1], -p[0], p[3]] for p in f["landmarks"]]
         row, _ = compute_features(from_c1_json(c1), {})
         view = _view_or_422(c1, row)
+        if out["action_type"] is None:
+            out["action_type"] = view["action_type"]
         out["videos"].append({"video_id": view["video_id"], "view": view["view"], "bowling_arm": view["bowling_arm"]})
         out["items"].extend({**it, "video_id": view["video_id"], "view": view["view"]}
                             for it in view["items"] if it["drawable"] or not side)

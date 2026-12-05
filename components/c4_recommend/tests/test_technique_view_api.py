@@ -122,3 +122,13 @@ def test_c4_keeps_c2_reliability_fields(tmp_path, monkeypatch):
     assert f["method"] == "3d" and f["view_suitability"] == "poor" and f["reliable"] is False
     it = client.post(f"{R}/athletes/{a['id']}/technique-view").json()["items"][0]
     assert it["confidence"] == "low" and it["top_view"]["now_deg"] == 36
+
+
+def test_technique_view_includes_action_type(tmp_path, monkeypatch):
+    monkeypatch.setattr(recommend, "C1_RUNS_DIR", tmp_path / "none")
+    a = _athlete()
+    _send_c2(a["id"], [{**_c2("CLIP_A", tlf=30, knee=35, scr=36), "bowler_id": a["bowler_id"]}])
+    body = client.post(f"{R}/athletes/{a['id']}/technique-view").json()
+    assert body["action_type"]["type"] == "mixed" and body["action_type"]["video_id"] == "CLIP_A"
+    empty = client.post(f"{R}/athletes/{_athlete('TV02')['id']}/technique-view").json()
+    assert empty["action_type"]["type"] == "unknown"
