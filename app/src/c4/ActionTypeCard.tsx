@@ -5,6 +5,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ActionDemo } from './ActionDemo';
 import { colors } from './theme';
 import type { ActionType } from './types';
 import { Banner, Body, Label, Small } from './ui';
@@ -52,6 +53,7 @@ export function ActionTypeCard({ action, mode }: { action: ActionType; mode: 'bo
         </View>
       )}
       {action.type !== 'unknown' && <Small>Pictures seen from above, to explain the two types. Not drawn from your video.</Small>}
+      {mode === 'coach' && action.type !== 'unknown' && <ActionDemo yours={action.type} />}
 
       <View style={s.target}>
         <Ionicons name="flag" size={16} color={colors.ok} />

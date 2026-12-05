@@ -213,6 +213,7 @@ export interface TechniqueItem {
   evidence: EvidenceFrame[];
   top_view: TopView | null;
   /** plain-language coaching (knowledge base technique_cues), given even when nothing is drawn */
+  bowler_title?: string | null;
   cue: { do?: string; avoid?: string; feel?: string } | null;
   practice: { name: string; dose: string }[];
   exercises: { id: string; name: string; dose: string | null; targets: string | null }[];
@@ -239,6 +240,10 @@ export interface ActionType {
   drill: { name: string; dose: string } | null;
   why: string;
   recheck: string;
+  /** bowler mode: one thing to do, practice steps and a self-check (knowledge base action_type_guide) */
+  one_thing: string | null;
+  steps: string[];
+  check: string | null;
 }
 
 export interface TechniqueViewResult {

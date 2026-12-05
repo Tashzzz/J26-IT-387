@@ -12,7 +12,7 @@ import { c4 } from '../../src/api/c4';
 import { useC4 } from '../../src/c4/C4Context';
 import { SkeletonView } from '../../src/c4/SkeletonView';
 import { ActionTypeCard } from '../../src/c4/ActionTypeCard';
-import { SwipeCards } from '../../src/c4/SwipeCards';
+import { BowlerGuide } from '../../src/c4/BowlerGuide';
 import { Bowler3D } from '../../src/c4/Bowler3D';
 import { EvidenceFrames } from '../../src/c4/TwistViews';
 import { colors } from '../../src/c4/theme';
@@ -84,10 +84,7 @@ export default function TechniqueScreen() {
       {mode === 'bowler' ? (
         <Card>
           <H>What to work on</H>
-          <Body>
-            <Text style={{ color: colors.danger, fontWeight: '700' }}>Red</Text> is how you bowl now.{' '}
-            <Text style={{ color: colors.ok, fontWeight: '700' }}>Green</Text> is the target. Change one thing at a time, with your coach.
-          </Body>
+          <Body>Work on one thing at a time, with your coach.</Body>
         </Card>
       ) : (
         <Card>
@@ -108,7 +105,7 @@ export default function TechniqueScreen() {
       )}
 
       {data.action_type && (mode === 'bowler'
-        ? <SwipeCards action={data.action_type} />
+        ? <BowlerGuide action={data.action_type} />
         : <ActionTypeCard action={data.action_type} mode={mode} />)}
 
       {data.message && <Card><Body muted>{data.message}</Body></Card>}
@@ -122,16 +119,14 @@ export default function TechniqueScreen() {
         .filter((it) => mode === 'coach' || !TWISTS.has(it.feature))
         .map((it) => mode === 'coach'
           ? <ItemCard key={`${it.video_id ?? ''}-${it.feature}`} item={it} bones={data.bones} onOpen={(path) => router.push(path)} />
-          : <BowlerItemCard key={`${it.video_id ?? ''}-${it.feature}`} item={it} bones={data.bones} />)}
+          : <BowlerItemCard key={`${it.video_id ?? ''}-${it.feature}`} item={it} />)}
 
       {mode === 'coach' ? (
         <View style={{ gap: 10 }}>
           <H>Read this carefully</H>
           <Card>{data.notes.map((n) => <Small key={n}>• {n}</Small>)}</Card>
         </View>
-      ) : (
-        <Small>{data.notes[1] ?? ''}</Small>
-      )}
+      ) : null}
 
       {demo
         ? athlete ? <Button title={`Back to ${athlete.bowler_id}`} variant="secondary" icon="person-outline" onPress={() => switchTo(false)} /> : null
@@ -140,31 +135,17 @@ export default function TechniqueScreen() {
   );
 }
 
-/** Bowler mode: what to do, the drawing (if this camera can show it) and one drill. No degrees or warnings. */
-function BowlerItemCard({ item, bones }: { item: TechniqueItem; bones: [number, number][] }) {
+/** Bowler mode: one thing to do and one way to practise it, in words. No drawing, degrees or warnings. */
+function BowlerItemCard({ item }: { item: TechniqueItem }) {
   return (
     <Card>
-      <Text style={st.title}>{item.action}</Text>
-      {item.cue && (
+      <Text style={st.title}>{item.bowler_title ?? item.action}</Text>
+      {item.cue?.do && (
         <View style={st.cue}>
-          {item.cue.do && <CueLine icon="checkmark-circle" color={colors.ok} label="Do" text={item.cue.do} />}
-          {item.cue.feel && <CueLine icon="bulb" color={colors.warn} label="Feel" text={item.cue.feel} />}
+          <Text style={st.oneLabel}>The one thing to do</Text>
+          <Text style={st.oneText}>{item.cue.do}</Text>
+          {item.cue.feel && <Text style={st.cueText}>Tip: {item.cue.feel}</Text>}
         </View>
-      )}
-      {item.drawable && item.actual && item.suggested ? (
-        <SkeletonView
-          actual={item.actual}
-          suggested={item.suggested}
-          moved={item.moved}
-          bones={bones}
-          pivot={item.pivot}
-          turnDeg={item.turn_deg}
-          before={item.drawn_before}
-          after={item.drawn_after}
-          guide={item.guide}
-        />
-      ) : (
-        <Small>No picture from this camera angle. Your coach can see the details in “For the coach”.</Small>
       )}
       {item.practice[0] && (
         <View style={{ gap: 6 }}>
@@ -172,6 +153,7 @@ function BowlerItemCard({ item, bones }: { item: TechniqueItem; bones: [number, 
           <Drill icon="football-outline" name={item.practice[0].name} dose={item.practice[0].dose} />
         </View>
       )}
+      <Small>Practise for about two weeks, then film again to see if it has changed.</Small>
     </Card>
   );
 }
@@ -343,6 +325,8 @@ const st = StyleSheet.create({
   cue: { backgroundColor: colors.cardAlt, borderRadius: 12, padding: 12, gap: 8, borderWidth: 1, borderColor: colors.border },
   cueLine: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   cueText: { flex: 1, color: colors.text, fontSize: 15, lineHeight: 21 },
+  oneLabel: { color: colors.accent, fontSize: 13, fontWeight: '800' },
+  oneText: { color: colors.text, fontSize: 18, lineHeight: 26, fontWeight: '700' },
   drill: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 4 },
   drillName: { color: colors.text, fontWeight: '700' },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 4 },
