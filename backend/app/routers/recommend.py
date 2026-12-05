@@ -34,15 +34,22 @@ Endpoints (all under /recommend)
                                             weeks with C3's model (?mode=tradeoff|keep_bowling|lower_risk|state)
     POST /week-plan                         stateless version (body as /from-c3)
 
+    Technique view (explains the what-if technique actions as a picture)
+    POST /athletes/{id}/technique-view      actual vs suggested 2-D skeleton for each breached technique angle,
+                                            drawn on the bowler's own C1 keypoints (found by video_id)
+    POST /technique-view                    stateless: body {c1: <C1 keypoints JSON>, c2: <C2 row>, changes?}
+    GET  /technique-view/demo               synthetic front + side deliveries (labelled synthetic)
+
     POST /demo/reset                        reseed the 3 synthetic demo bowlers
 """
 
+import json
 import sys
 from datetime import date
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Body, HTTPException
 
 # Use the installed package (pip install -e components/c4_recommend); fall back to the
 # monorepo source folder so the API also runs without installing it.
@@ -55,6 +62,7 @@ from c4_recommend import store  # noqa: E402
 from c4_recommend.engine import generate_plan, load_kb  # noqa: E402
 from c4_recommend.whatif import simulate  # noqa: E402
 from c4_recommend import weekplan  # noqa: E402
+from c4_recommend import technique_view  # noqa: E402
 from c4_recommend.models import (  # noqa: E402
     Athlete, AthleteCreate, Feedback, FeedbackCreate, PreventionPlan,
     StatelessRequest, UpstreamInput, WeekPlanResult, Workload, WorkloadCreate,
@@ -278,3 +286,117 @@ def week_plan(aid: int, mode: str = "tradeoff", over_value: Optional[float] = No
 @router.post("/week-plan", response_model=WeekPlanResult)
 def week_plan_stateless(body: StatelessRequest, mode: str = "tradeoff", over_value: Optional[float] = None):
     return _week_plan(body.athlete, body.workloads, body.upstream, mode, over_value)
+
+
+# --- technique view (what-if technique change drawn on the bowler's skeleton, technique_view.py) ---
+REPO = Path(__file__).resolve().parents[3]
+C1_RUNS_DIR = REPO / "data" / "c1_runs"          # where the C1 router keeps processed uploads
+C2_SRC = REPO / "components" / "c2_biomech" / "src"
+
+
+def _c1_for_video(video_id: Optional[str]) -> Optional[dict]:
+    """C1 keypoints of the most recent processed upload with this video_id, or None.
+    C4 only reads C1's saved result (read only); the video itself is never used."""
+    if not video_id or not C1_RUNS_DIR.is_dir():
+        return None
+    runs = sorted((d for d in C1_RUNS_DIR.iterdir() if (d / "result.json").is_file()),
+                  key=lambda d: (d / "result.json").stat().st_mtime, reverse=True)
+    for d in runs:
+        try:
+            result = json.loads((d / "result.json").read_text())
+            if result.get("clip_id") != video_id:
+                continue
+            c1 = json.loads(Path(result["json_path"]).read_text())
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if c1.get("video_id") in (None, video_id):
+            return c1
+    return None
+
+
+def _view_or_422(c1: dict, c2_row: dict, changes: Optional[list] = None) -> dict:
+    try:
+        return technique_view.build_view(c1, c2_row, changes)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@router.post("/athletes/{aid}/technique-view")
+def athlete_technique_view(aid: int):
+    """Actual vs suggested skeleton for every breached technique angle of this bowler (the what-if targets)."""
+    a = _athlete_or_404(aid)
+    upstream = store.get_upstream(aid) or {}
+    c2_rows = [r for r in (upstream.get("c2") or []) if r.get("bowler_id") == a["bowler_id"]]
+    worst = technique_view.worst_rows(c2_rows)
+    out = {"bowler_id": a["bowler_id"], "items": [], "videos": [],
+           "bones": [list(b) for b in technique_view.BONES], "notes": list(technique_view.NOTES)}
+    if not worst:
+        out["message"] = ("No technique angle is over its limit, so there is no body change to show. "
+                          "Keep the current action and follow the plan.")
+        return out
+
+    by_video: dict = {}
+    for feat, row in worst.items():
+        by_video.setdefault(row.get("video_id"), (row, []))[1].append(feat)
+    for vid, (row, feats) in by_video.items():
+        changes = [ch for ch in technique_view.changes_from_breaches(row) if ch["feature"] in feats]
+        c1 = _c1_for_video(vid)
+        if c1 is None:
+            for ch in changes:
+                f = row["features"][ch["feature"]]
+                out["items"].append({
+                    "feature": ch["feature"], "label": f.get("label") or technique_view.LABELS.get(ch["feature"]),
+                    "action": technique_view.ANGLE_TEXT[ch["feature"]][0], "event": f.get("event"), "frame": None,
+                    "value": f.get("value"), "target": ch["target"], "limit": ch["limit"], "rule": ch["rule"],
+                    "drawable": False, "drawn_before": None, "drawn_after": None,
+                    "actual": None, "suggested": None, "moved": [], "video_id": vid,
+                    "reason": f"The keypoints of video '{vid}' are not on this server. Analyse the video again "
+                              "in the Analyse tab to see the drawing.",
+                })
+            continue
+        view = _view_or_422(c1, row, changes)
+        out["videos"].append({"video_id": vid, "view": view["view"], "bowling_arm": view["bowling_arm"]})
+        out["items"].extend({**it, "video_id": vid, "view": view["view"]} for it in view["items"])
+    return out
+
+
+@router.post("/technique-view")
+def technique_view_stateless(
+    c1: dict = Body(..., description="C1 keypoints JSON of one delivery"),
+    c2: dict = Body(..., description="C2 feature row of the same delivery"),
+    changes: Optional[list] = Body(None, description="[{feature, target}]; default = breached angles"),
+):
+    return _view_or_422(c1, c2, changes)
+
+
+@router.get("/technique-view/demo")
+def technique_view_demo():
+    """Synthetic deliveries with known angles: a front-on clip (trunk side-bend can be drawn) and the same
+    action filmed side-on (knee bend can be drawn). Labelled synthetic - for the app before real data."""
+    try:
+        import c2_biomech  # noqa: F401
+    except ImportError:
+        if str(C2_SRC) not in sys.path:
+            sys.path.insert(0, str(C2_SRC))
+    try:
+        from c2_biomech.features import compute_features
+        from c2_biomech.loader import from_c1_json
+        from c2_biomech.synthetic import make_delivery
+    except ImportError as e:
+        raise HTTPException(503, f"The demo needs C2's code (components/c2_biomech): {e}")
+
+    out = {"bowler_id": "SYNTHETIC", "synthetic": True, "items": [], "videos": [],
+           "bones": [list(b) for b in technique_view.BONES], "notes": list(technique_view.NOTES)}
+    for side in (False, True):
+        c1 = make_delivery(video_id="SYN_D02_side_10m" if side else "SYN_D01_front_10m")
+        c1.pop("_truth", None)
+        if side:   # the same synthetic body seen from the side: image x = depth
+            c1["conditions"] = {**(c1.get("conditions") or {}), "angle": "side"}
+            for f in c1["frames"]:
+                f["landmarks"] = [None if p is None else [p[2], p[1], -p[0], p[3]] for p in f["landmarks"]]
+        row, _ = compute_features(from_c1_json(c1), {})
+        view = _view_or_422(c1, row)
+        out["videos"].append({"video_id": view["video_id"], "view": view["view"], "bowling_arm": view["bowling_arm"]})
+        out["items"].extend({**it, "video_id": view["video_id"], "view": view["view"]}
+                            for it in view["items"] if it["drawable"] or not side)
+    return out
