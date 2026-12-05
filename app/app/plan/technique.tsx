@@ -12,6 +12,7 @@ import { c4 } from '../../src/api/c4';
 import { useC4 } from '../../src/c4/C4Context';
 import { SkeletonView } from '../../src/c4/SkeletonView';
 import { ActionTypeCard } from '../../src/c4/ActionTypeCard';
+import { SwipeCards } from '../../src/c4/SwipeCards';
 import { Bowler3D } from '../../src/c4/Bowler3D';
 import { EvidenceFrames } from '../../src/c4/TwistViews';
 import { colors } from '../../src/c4/theme';
@@ -106,7 +107,9 @@ export default function TechniqueScreen() {
         </Banner>
       )}
 
-      {data.action_type && <ActionTypeCard action={data.action_type} mode={mode} />}
+      {data.action_type && (mode === 'bowler'
+        ? <SwipeCards action={data.action_type} />
+        : <ActionTypeCard action={data.action_type} mode={mode} />)}
 
       {data.message && <Card><Body muted>{data.message}</Body></Card>}
       {mode === 'coach' && !data.message && data.items.length > 0 && drawn === 0 && (

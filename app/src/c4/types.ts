@@ -237,6 +237,8 @@ export interface ActionType {
   source: string;
   cue: string | null;
   drill: { name: string; dose: string } | null;
+  why: string;
+  recheck: string;
 }
 
 export interface TechniqueViewResult {
