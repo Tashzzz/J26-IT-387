@@ -209,7 +209,11 @@
           "name": "Short run-up, easy pace",
           "dose": "2 sets of 6 balls at 60-70% effort, thinking only 'stand tall'"
         }
-      ]
+      ],
+      "body_part": "lower_back_lean",
+      "body_label": "Lower back",
+      "why_plain": "When you let the ball go, your body leans a lot to the side.",
+      "check_question": "When you let the ball go, are your head and chest straight up over your front leg?"
     },
     "front_knee_flexion_release_deg": {
       "rule": "BM-KNEE",
@@ -227,7 +231,11 @@
           "name": "Short run-up, easy pace",
           "dose": "2 sets of 6 balls at 60-70% effort, thinking only 'soft but firm knee'"
         }
-      ]
+      ],
+      "body_part": "front_knee",
+      "body_label": "Front knee",
+      "why_plain": "Your front leg is locked very straight when you let the ball go.",
+      "check_question": "When your front foot lands, does your front knee bend a little and stay firm?"
     },
     "front_knee_flexion_ffc_deg": {
       "rule": "BM-KNEE",
@@ -241,7 +249,11 @@
           "name": "Step-and-land",
           "dose": "2 sets of 5 front-foot landings without a ball"
         }
-      ]
+      ],
+      "body_part": "front_knee",
+      "body_label": "Front knee",
+      "why_plain": "Your front leg lands locked very straight.",
+      "check_question": "When your front foot lands, does your front knee bend a little and stay firm?"
     },
     "shoulder_counter_rotation_deg": {
       "rule": "BM-SCR",
@@ -259,7 +271,33 @@
           "name": "Short run-up, easy pace",
           "dose": "2 sets of 6 balls at 60-70% effort, thinking only 'turn as one block'"
         }
-      ]
+      ],
+      "body_part": "lower_back_twist",
+      "body_label": "Lower back (twist)",
+      "why_plain": "When your back foot lands, your chest and your back foot point different ways.",
+      "check_question": "When your back foot lands, do your foot and your chest face the same way?"
+    },
+    "hip_shoulder_separation_bfc_deg": {
+      "rule": "BM-SCR",
+      "exercise_rule": "PX-LUMBAR",
+      "bowler_title": "Turn your chest and back foot together",
+      "do": "At back-foot contact, keep your shoulders and hips facing the same way.",
+      "avoid": "Don't let your hips and shoulders point different ways when your back foot lands.",
+      "feel": "Hips and shoulders turn together, like one block.",
+      "practice": [
+        {
+          "name": "Back-foot freeze",
+          "dose": "5 walk-throughs, stop at back-foot contact and check hips and shoulders line up (coach or phone video)"
+        },
+        {
+          "name": "Short run-up, easy pace",
+          "dose": "2 sets of 6 balls at 60-70% effort, thinking only 'turn as one block'"
+        }
+      ],
+      "body_part": "lower_back_twist",
+      "body_label": "Lower back (twist)",
+      "why_plain": "When your back foot lands, your chest and your back foot point different ways.",
+      "check_question": "When your back foot lands, do your foot and your chest face the same way?"
     }
   },
   "action_type_guide": {
@@ -290,6 +328,12 @@
       ],
       "check": null
     }
+  },
+  "fix_plan": {
+    "_note": "Common 'Protect' and pain text for the bowler's Fix-it plan. DRAFT for a coach / physio to check.",
+    "protect": "While you practise the change, keep your bowling a bit lighter than usual and have rest days between bowling days. Follow your weekly plan in the app.",
+    "pain": "If it hurts, stop bowling and see a physio or doctor. This plan is for preventing injury, not for treating pain.",
+    "check_after": "Practise for about two weeks, then ask a friend to film you and check."
   },
   "rules": [
     {

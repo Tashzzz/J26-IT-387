@@ -54,6 +54,12 @@ def _kb() -> dict:
     return _KB
 
 
+def fix_plan_text(kb: Optional[dict] = None) -> dict:
+    """Common Fix-it text (protect while changing, pain = stop and see a physio, when to check)."""
+    fp = (kb or _kb()).get("fix_plan") or {}
+    return {k: fp.get(k) for k in ("protect", "pain", "check_after")}
+
+
 def coaching(feature: str, kb: Optional[dict] = None) -> dict:
     """Plain-language cue, coach-led practice drills and strength exercises for one feature (knowledge base)."""
     kb = kb or _kb()
@@ -68,6 +74,9 @@ def coaching(feature: str, kb: Optional[dict] = None) -> dict:
             exercises.append({"id": eid, "name": e.get("name", eid), "dose": e.get("dose"), "targets": e.get("targets")})
     return {
         "bowler_title": cue.get("bowler_title"),
+        # bowler Fix-it plan: which body part, why in plain words, the self-check question
+        "body_part": cue.get("body_part"), "body_label": cue.get("body_label"),
+        "why_plain": cue.get("why_plain"), "check_question": cue.get("check_question"),
         "cue": {k: cue[k] for k in ("do", "avoid", "feel") if cue.get(k)} or None,
         "practice": list(cue.get("practice") or []),
         "exercises": exercises,
@@ -430,4 +439,5 @@ def build_view(c1: dict, c2_row: dict, changes: Optional[list] = None) -> dict:
         "bones": [list(b) for b in BONES],
         "notes": list(NOTES),
         "action_type": classify([c2_row]),
+        "fix_plan": fix_plan_text(),
     }

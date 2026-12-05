@@ -330,7 +330,7 @@ def athlete_technique_view(aid: int):
     worst = technique_view.worst_rows(c2_rows)
     out = {"bowler_id": a["bowler_id"], "items": [], "videos": [],
            "bones": [list(b) for b in technique_view.BONES], "notes": list(technique_view.NOTES),
-           "action_type": technique_view.classify(c2_rows)}
+           "action_type": technique_view.classify(c2_rows), "fix_plan": technique_view.fix_plan_text()}
     if not worst:
         out["message"] = ("No technique angle is over its limit, so there is no body change to show. "
                           "Keep the current action and follow the plan.")
@@ -382,7 +382,7 @@ def technique_view_demo():
 
     out = {"bowler_id": "SYNTHETIC", "synthetic": True, "items": [], "videos": [],
            "bones": [list(b) for b in technique_view.BONES], "notes": list(technique_view.NOTES),
-           "action_type": None}
+           "action_type": None, "fix_plan": technique_view.fix_plan_text()}
     for side in (False, True):
         c1 = make_delivery(video_id="SYN_D02_side_10m" if side else "SYN_D01_front_10m")
         c1.pop("_truth", None)

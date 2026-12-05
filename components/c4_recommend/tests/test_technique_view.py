@@ -414,3 +414,27 @@ def test_side_view_gives_no_evidence_frames():
     c1, row = _scr_c1_and_row("side")
     it = _item(tv.build_view(c1, row), "shoulder_counter_rotation_deg")
     assert it["evidence"] == [] and it["top_view"] is not None
+
+
+
+# ---------------------------------------------------------------------------
+# bowler Fix-it plan: body part, plain why, self-check question; protect / pain text
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("feature,part", [
+    ("trunk_lateral_flexion_deg", "lower_back_lean"), ("front_knee_flexion_release_deg", "front_knee"),
+    ("front_knee_flexion_ffc_deg", "front_knee"), ("shoulder_counter_rotation_deg", "lower_back_twist"),
+    ("hip_shoulder_separation_bfc_deg", "lower_back_twist"),
+])
+def test_every_technique_feature_maps_to_a_body_part_in_plain_words(feature, part):
+    c = tv.coaching(feature)
+    assert c["body_part"] == part and c["body_label"]
+    words = (c["why_plain"] + " " + c["check_question"]).lower()
+    assert c["check_question"].endswith("?")
+    for jargon in ("°", "flexion", "counter-rotation", "lateral"):
+        assert jargon not in words
+
+
+def test_fix_plan_says_stop_and_see_a_physio_if_it_hurts():
+    fp = tv.build_view(_c1(_pose(45), "front"), _c2(tlf=45, knee=35))["fix_plan"]
+    assert "physio" in fp["pain"].lower() and "stop" in fp["pain"].lower()
+    assert fp["protect"] and fp["check_after"]
