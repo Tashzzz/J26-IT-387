@@ -11,7 +11,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { c4 } from '../../src/api/c4';
 import { useC4 } from '../../src/c4/C4Context';
 import { SkeletonView } from '../../src/c4/SkeletonView';
-import { EvidenceFrames, TopViewDiagram } from '../../src/c4/TwistViews';
+import { Bowler3D } from '../../src/c4/Bowler3D';
+import { EvidenceFrames } from '../../src/c4/TwistViews';
 import { colors } from '../../src/c4/theme';
 import type { Confidence, TechniqueItem, TechniqueViewResult } from '../../src/c4/types';
 import { Banner, Body, Button, Card, H, Label, Loading, Pill, Screen, Small } from '../../src/c4/ui';
@@ -73,11 +74,11 @@ export default function TechniqueScreen() {
       <Card>
         <H>How to read it</H>
         <Body>
-          The <Text style={{ color: colors.danger, fontWeight: '700' }}>red</Text> lines are how the bowler moved in the video.
-          The <Text style={{ color: colors.ok, fontWeight: '700' }}>green</Text> lines are the same moment with the angle changed to the
-          target the model check tested. The animation moves only that part of the body, from red to green and back.
+          <Text style={{ color: colors.danger, fontWeight: '700' }}>Red</Text> is how you bowl now.{' '}
+          <Text style={{ color: colors.ok, fontWeight: '700' }}>Green</Text> is the target. Read the{' '}
+          <Text style={{ fontWeight: '700' }}>Do / Avoid / Feel</Text> tips, then practise with your coach.
         </Body>
-        <Small>The joint-angle check (C2) found the angle over its limit and the risk check (C3) shows how much it adds to the risk.
+        <Small>The joint-angle check (C2) found what is over the limit and the risk check (C3) shows how much it adds.
           This screen shows what to change and how to practise it.</Small>
       </Card>
 
@@ -169,16 +170,16 @@ function ItemCard({ item, bones, onOpen }: {
           <Banner tone="info" icon="information-circle-outline" title="No drawing on your body for this one">
             <Body muted>{item.reason ?? 'This angle cannot be drawn.'}</Body>
           </Banner>
-          {item.evidence.length > 0 && (
-            <View style={{ gap: 6 }}>
-              <Label>Your video at these moments</Label>
-              <EvidenceFrames frames={item.evidence} bones={bones} />
-            </View>
-          )}
           {item.top_view && (
             <View style={{ gap: 6 }}>
-              <Label>What the twist means</Label>
-              <TopViewDiagram view={item.top_view} />
+              <Label>What the twist looks like</Label>
+              <Bowler3D view={item.top_view} />
+            </View>
+          )}
+          {item.evidence.length > 0 && (
+            <View style={{ gap: 6 }}>
+              <Label>For your coach: your real frames</Label>
+              <EvidenceFrames frames={item.evidence} bones={bones} />
             </View>
           )}
         </>
