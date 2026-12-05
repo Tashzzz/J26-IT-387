@@ -69,6 +69,24 @@ class Action:
     detail: dict = field(default_factory=dict)
 
 
+# Twists about the vertical axis: C2 measures them in 3-D from one camera, which it rates "poor" for every view
+# (c2_biomech/features.py VIEW_METHOD["transverse"]). They are always low-confidence estimates.
+TWISTS = ("shoulder_counter_rotation_deg", "hip_shoulder_separation_bfc_deg")
+
+
+def feature_confidence(feature: str, f: dict) -> str:
+    """How far to trust one C2 angle: "good" | "limited" | "low" | "unknown" (from C2's own reliability fields)."""
+    f = f or {}
+    method, view = f.get("method"), f.get("view_suitability")
+    if feature in TWISTS or f.get("reliable") is False or view == "poor":
+        return "low"
+    if method == "2d" and view in (None, "good"):
+        return "good"
+    if method == "3d" or view == "limited":
+        return "limited"
+    return "unknown"
+
+
 def technique_target(feature: str, limit: float, rule: str) -> float:
     """Corrected angle for a breached C2 feature: just inside the published limit, not an ideal 0 deg."""
     margin = ANGLE_MARGIN[feature]
@@ -103,8 +121,8 @@ def _runs(days: list[date]) -> list[list[date]]:
     return runs
 
 
-def _angle_status(c2_rows: list, feature: str) -> Optional[tuple[float, float, str]]:
-    """Worst breached value of one C2 feature -> (value, limit, rule) or None if no breach."""
+def _angle_status(c2_rows: list, feature: str) -> Optional[tuple[float, float, str, dict]]:
+    """Worst breached value of one C2 feature -> (value, limit, rule, feature dict) or None if no breach."""
     worst = None
     for r in c2_rows:
         f = (r.get("features") or {}).get(feature)
@@ -114,7 +132,7 @@ def _angle_status(c2_rows: list, feature: str) -> Optional[tuple[float, float, s
             else ANGLE_LIMITS[feature]
         gap = abs(f["value"] - limit)
         if worst is None or gap > abs(worst[0] - worst[1]):
-            worst = (float(f["value"]), float(limit), rule)
+            worst = (float(f["value"]), float(limit), rule, f)
     return worst
 
 
@@ -175,7 +193,7 @@ def candidate_actions(workloads: list, c2_rows: list, plan: Optional[dict], toda
         st = _angle_status(c2_rows, feat)
         if not st:
             continue
-        value, limit, rule = st
+        value, limit, rule, measured = st
         target = technique_target(feat, limit, rule)
         title, rule_id = ANGLE_TEXT[feat]
 
@@ -190,7 +208,8 @@ def candidate_actions(workloads: list, c2_rows: list, plan: Optional[dict], toda
             return a, w, c
         acts.append(Action(f"tech_{feat}", title, "technique", f"{value:g}° -> {target:g}° (limit {limit:g}°)",
                            [rule_id, "PX-LUMBAR" if rule_id != "BM-KNEE" else "PX-KNEE"], fix,
-                           detail={"feature": feat, "value": value, "target": target, "limit": limit, "rule": rule}))
+                           detail={"feature": feat, "value": value, "target": target, "limit": limit, "rule": rule,
+                                   "confidence": feature_confidence(feat, measured)}))
     return acts
 
 

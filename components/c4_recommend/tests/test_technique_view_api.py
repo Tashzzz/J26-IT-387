@@ -108,3 +108,17 @@ def test_athlete_view_uses_the_c1_run_of_the_same_video(tmp_path, monkeypatch):
 
 def test_unknown_athlete_is_404():
     assert client.post(f"{R}/athletes/9999/technique-view").status_code == 404
+
+
+def test_c4_keeps_c2_reliability_fields(tmp_path, monkeypatch):
+    """C4 must keep C2's method / view_suitability / reliable so it knows how far to trust an angle."""
+    monkeypatch.setattr(recommend, "C1_RUNS_DIR", tmp_path / "none")
+    a = _athlete()
+    row = _c2("CLIP_Z", tlf=30, knee=35, tlf_method="3d", scr=36)
+    row["features"]["shoulder_counter_rotation_deg"].update({"view_suitability": "poor", "reliable": False})
+    _send_c2(a["id"], [{**row, "bowler_id": a["bowler_id"]}])
+    up = client.get(f"{R}/athletes/{a['id']}/upstream").json()
+    f = up["c2"][0]["features"]["shoulder_counter_rotation_deg"]
+    assert f["method"] == "3d" and f["view_suitability"] == "poor" and f["reliable"] is False
+    it = client.post(f"{R}/athletes/{a['id']}/technique-view").json()["items"][0]
+    assert it["confidence"] == "low" and it["top_view"]["now_deg"] == 36

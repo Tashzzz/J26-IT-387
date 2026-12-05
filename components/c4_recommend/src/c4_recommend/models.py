@@ -110,6 +110,12 @@ class C2Feature(BaseModel):
     breach: bool = False
     reliable: bool = True
     source: Optional[str] = None
+    # kept so C4 knows how far to trust the angle (technique view, model check); all optional, C2 sends them
+    rule: Optional[str] = None
+    event: Optional[str] = None
+    method: Optional[str] = None             # "2d" (image plane) or "3d" (depth estimate)
+    view_suitability: Optional[str] = None   # "good" | "limited" | "poor" for this camera view
+    label: Optional[str] = None
 
 
 class C2Row(BaseModel):

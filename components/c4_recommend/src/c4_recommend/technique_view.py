@@ -36,7 +36,7 @@ from __future__ import annotations
 import math
 from typing import Optional
 
-from .whatif import ANGLE_LIMITS, ANGLE_TEXT, technique_target
+from .whatif import ANGLE_LIMITS, ANGLE_TEXT, TWISTS, feature_confidence, technique_target
 
 _KB: Optional[dict] = None
 
@@ -109,10 +109,13 @@ DRAWABLE = {
     "front_knee_flexion_ffc_deg": ("side",),
 }
 NOT_DRAWABLE = {
-    "shoulder_counter_rotation_deg": "This is a twist of the shoulders about the vertical axis. One camera "
-                                     "cannot show it as a picture, so only the numbers are given.",
-    "hip_shoulder_separation_bfc_deg": "This is a twist about the vertical axis. One camera cannot show it as "
-                                       "a picture, so only the numbers are given.",
+    "shoulder_counter_rotation_deg": "This is a twist of the shoulders about the vertical axis, mostly towards or "
+                                     "away from the camera. One camera cannot show it on your body, so it is not "
+                                     "drawn. Below are your real frames to check by eye and a diagram from above "
+                                     "that explains the twist.",
+    "hip_shoulder_separation_bfc_deg": "This is a twist about the vertical axis. One camera cannot show it on your "
+                                       "body, so it is not drawn. Below are your real frames and a diagram from "
+                                       "above that explains it.",
 }
 NOTES = [
     "These angles are linked to back injury in research, but it is not proven that changing them prevents "
@@ -258,6 +261,47 @@ def worst_rows(c2_rows: list) -> dict:
     return {k: v[1] for k, v in best.items()}
 
 
+CONFIDENCE_NOTE = {
+    "good": "Measured in the camera's image plane from a suitable view: the most reliable kind of angle from one phone.",
+    "limited": "Estimated from depth by one camera: treat it as approximate and check it on the video.",
+    "low": "One phone camera cannot measure this well (it needs depth). Check it on the "
+           "video with your coach before changing technique.",
+    "unknown": "The camera view of this angle is not known, so its accuracy is not known.",
+}
+EVIDENCE_EVENTS = (("bfc", "Back-foot contact"), ("ffc", "Front-foot contact"))
+TWIST_TEXT = {
+    "shoulder_counter_rotation_deg": "How far the shoulders turn away from the hips during the delivery stride",
+    "hip_shoulder_separation_bfc_deg": "The angle between the hip line and the shoulder line at back-foot contact",
+}
+
+
+def _evidence(c1: Optional[dict], c2_row: dict) -> list:
+    """The bowler's own 2-D skeleton at back-foot and front-foot contact, unchanged, so a coach can look at the
+    shoulder line and hip line on the real frames. Nothing is moved or drawn on top."""
+    if not c1:
+        return []
+    frames = c1.get("frames") or []
+    events = c2_row.get("events") or {}
+    need = [L_SHOULDER, R_SHOULDER, L_HIP, R_HIP]
+    out = []
+    for event, label in EVIDENCE_EVENTS:
+        idx = _find_frame(frames, events.get(f"{event}_frame"), need)
+        if idx is not None:
+            out.append({"event": event, "label": label, "frame": idx, "points": _round(_frame_points(frames[idx]))})
+    return out
+
+
+def _top_view(feature: str, value, target, limit) -> Optional[dict]:
+    """Numbers for a schematic seen from above (hip line fixed, shoulder line turned by the angle).
+    It explains what the twist IS; it is not drawn from the video."""
+    if feature not in TWISTS or value is None or target is None:
+        return None
+    return {"now_deg": round(float(value), 1), "target_deg": round(float(target), 1),
+            "limit_deg": None if limit is None else round(float(limit), 1),
+            "caption": TWIST_TEXT.get(feature, "A twist about the vertical axis"),
+            "schematic": True}
+
+
 def _item(feature: str, c1: dict, c2_row: dict, change: dict, view: str) -> dict:
     f = (c2_row.get("features") or {}).get(feature) or {}
     value = f.get("value")
@@ -274,11 +318,15 @@ def _item(feature: str, c1: dict, c2_row: dict, change: dict, view: str) -> dict
         "drawable": False, "reason": None,
         "drawn_before": None, "drawn_after": None,
         "actual": None, "suggested": None, "moved": [], "pivot": None, "turn_deg": None, "guide": None,
+        "confidence": feature_confidence(feature, f), "evidence": [], "top_view": None,
         **coaching(feature),
     }
+    item["confidence_note"] = CONFIDENCE_NOTE[item["confidence"]]
 
     if feature in NOT_DRAWABLE:
         item["reason"] = NOT_DRAWABLE[feature]
+        item["evidence"] = _evidence(c1, c2_row)
+        item["top_view"] = _top_view(feature, value, target, item["limit"])
         return item
     if feature not in DRAWABLE:
         item["reason"] = "This angle has no drawing yet."
@@ -296,8 +344,8 @@ def _item(feature: str, c1: dict, c2_row: dict, change: dict, view: str) -> dict
 
     events = c2_row.get("events") or {}
     frame_no = events.get(f"{event}_frame") if event else None
-    frames = c1.get("frames") or []
-    spec = _spec(feature, c1.get("bowling_arm") or c2_row.get("bowling_arm") or "right")
+    frames = (c1 or {}).get("frames") or []
+    spec = _spec(feature, (c1 or {}).get("bowling_arm") or c2_row.get("bowling_arm") or "right")
     idx = _find_frame(frames, frame_no, spec["need"])
     if idx is None:
         item["reason"] = ("The keypoints at this moment of the delivery are missing, so the body cannot be drawn."
@@ -337,6 +385,15 @@ def _item(feature: str, c1: dict, c2_row: dict, change: dict, view: str) -> dict
                   "reference_dir": [round(c, 6) for c in spec["reference"](pts)],
                   "ray": list(spec["ray"]), "reference_label": spec["reference_label"]},
     })
+    return item
+
+
+def item_without_keypoints(feature: str, c2_row: dict, change: dict, reason: str) -> dict:
+    """An item when the video's C1 keypoints are not available: numbers, confidence, cue and diagram, no drawing."""
+    item = _item(feature, None, c2_row, change, "unknown")
+    item.update({"drawable": False, "reason": NOT_DRAWABLE.get(feature, reason), "frame": None, "drawn_before": None, "drawn_after": None,
+                 "actual": None, "suggested": None, "moved": [], "pivot": None, "turn_deg": None, "guide": None,
+                 "evidence": []})
     return item
 
 

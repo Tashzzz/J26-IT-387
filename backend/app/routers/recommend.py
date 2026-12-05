@@ -343,17 +343,10 @@ def athlete_technique_view(aid: int):
         c1 = _c1_for_video(vid)
         if c1 is None:
             for ch in changes:
-                f = row["features"][ch["feature"]]
-                out["items"].append({
-                    "feature": ch["feature"], "label": f.get("label") or technique_view.LABELS.get(ch["feature"]),
-                    "action": technique_view.ANGLE_TEXT[ch["feature"]][0], "event": f.get("event"), "frame": None,
-                    "value": f.get("value"), "target": ch["target"], "limit": ch["limit"], "rule": ch["rule"],
-                    "drawable": False, "drawn_before": None, "drawn_after": None,
-                    "actual": None, "suggested": None, "moved": [], "pivot": None, "turn_deg": None,
-                    "guide": None, **technique_view.coaching(ch["feature"], KB), "video_id": vid,
-                    "reason": f"The keypoints of video '{vid}' are not on this server. Analyse the video again "
-                              "in the Analyse tab to see the drawing.",
-                })
+                out["items"].append({**technique_view.item_without_keypoints(
+                    ch["feature"], row, ch,
+                    f"The keypoints of video '{vid}' are not on this server. Analyse the video again "
+                    "in the Analyse tab to see the drawing."), "video_id": vid})
             continue
         view = _view_or_422(c1, row, changes)
         out["videos"].append({"video_id": vid, "view": view["view"], "bowling_arm": view["bowling_arm"]})
