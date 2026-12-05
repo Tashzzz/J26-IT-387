@@ -294,6 +294,7 @@ def test_not_drawn_items_have_no_animation_data():
 def test_every_technique_feature_has_a_cue_drills_and_exercises(feature):
     c = tv.coaching(feature)
     assert c["cue"] and all(c["cue"].get(k) for k in ("do", "avoid", "feel"))
+    assert c["bowler_title"] and "deg" not in c["bowler_title"] and "flexion" not in c["bowler_title"].lower()
     assert c["practice"] and all(p.get("name") and p.get("dose") for p in c["practice"])
     assert c["exercises"] and all(e["name"] and e["dose"] for e in c["exercises"])
     assert c["rule_id"] in {"BM-TLF", "BM-KNEE", "BM-SCR"} and c["coach_note"]

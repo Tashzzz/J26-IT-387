@@ -67,6 +67,7 @@ def coaching(feature: str, kb: Optional[dict] = None) -> dict:
         if e:
             exercises.append({"id": eid, "name": e.get("name", eid), "dose": e.get("dose"), "targets": e.get("targets")})
     return {
+        "bowler_title": cue.get("bowler_title"),
         "cue": {k: cue[k] for k in ("do", "avoid", "feel") if cue.get(k)} or None,
         "practice": list(cue.get("practice") or []),
         "exercises": exercises,

@@ -196,6 +196,7 @@
     "trunk_lateral_flexion_deg": {
       "rule": "BM-TLF",
       "exercise_rule": "PX-LUMBAR",
+      "bowler_title": "Stand tall when you let the ball go",
       "do": "At ball release, keep your head and chest tall over your front leg.",
       "avoid": "Don't fall away to the side as you let the ball go.",
       "feel": "Think 'stand tall': your eyes stay level and on the target.",
@@ -213,6 +214,7 @@
     "front_knee_flexion_release_deg": {
       "rule": "BM-KNEE",
       "exercise_rule": "PX-KNEE",
+      "bowler_title": "Land on a firm, slightly bent front knee",
       "do": "Land on a front knee that bends a little and stays firm, like landing from a small jump.",
       "avoid": "Don't lock the front leg completely straight at release.",
       "feel": "A firm, springy landing through the front leg, not a jolt.",
@@ -230,6 +232,7 @@
     "front_knee_flexion_ffc_deg": {
       "rule": "BM-KNEE",
       "exercise_rule": "PX-KNEE",
+      "bowler_title": "Land on a firm, slightly bent front knee",
       "do": "As your front foot lands, let the knee bend a little and hold it firm.",
       "avoid": "Don't land on a locked, completely straight leg.",
       "feel": "A firm, springy landing, not a jolt.",
@@ -243,6 +246,7 @@
     "shoulder_counter_rotation_deg": {
       "rule": "BM-SCR",
       "exercise_rule": "PX-LUMBAR",
+      "bowler_title": "Turn your chest and back foot together",
       "do": "At back-foot contact, keep your shoulders and hips facing the same way.",
       "avoid": "Don't twist your shoulders away from your hips during the delivery stride.",
       "feel": "Hips and shoulders turn together, like one block.",
@@ -256,6 +260,35 @@
           "dose": "2 sets of 6 balls at 60-70% effort, thinking only 'turn as one block'"
         }
       ]
+    }
+  },
+  "action_type_guide": {
+    "_note": "Bowler-mode guide for the action type, in words a school bowler can act on: two body parts they can see themselves (back foot and chest) instead of degrees, hips or shoulders. The back foot's direction stands in for the hips (side-on: back foot along the crease and chest to the side; front-on: back foot and chest towards the batter; mixed: they point different ways). DRAFT wording for a cricket coach to check; change it here without touching code.",
+    "mixed": {
+      "one_thing": "When your back foot lands, your chest should face the same way as your back foot.",
+      "steps": [
+        "Without a ball, step slowly onto your back foot and stop there.",
+        "Look down: which way is your back foot pointing?",
+        "Is your chest facing the same way? If not, turn your chest to match your foot.",
+        "Do this 5 times, then bowl 6 balls from a short, easy run-up."
+      ],
+      "check": "Ask a friend to film you from behind. When your back foot lands, do your foot and your chest face the same way?"
+    },
+    "not_mixed": {
+      "one_thing": "Keep your chest facing the same way as your back foot when it lands.",
+      "steps": [
+        "Keep bowling the way you do now.",
+        "Film again in about two weeks to check it stays the same."
+      ],
+      "check": "Ask a friend to film you from behind. When your back foot lands, do your foot and your chest face the same way?"
+    },
+    "unknown": {
+      "one_thing": "Film your delivery again so the app can check your action.",
+      "steps": [
+        "Ask a friend to film you from behind, from your run-up to after you let the ball go.",
+        "Upload the video in Analyse."
+      ],
+      "check": null
     }
   },
   "rules": [

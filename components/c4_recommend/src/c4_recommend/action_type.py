@@ -88,7 +88,14 @@ def classify(c2_rows: list, kb: Optional[dict] = None) -> dict:
            "confidence": "low" if kind != "unknown" else "unknown",
            "confidence_note": CONFIDENCE_NOTE, "subtype_note": SUBTYPE_NOTE, "source": SOURCE,
            "cue": None, "drill": None, "recheck": RECHECK}
-    if kind == "mixed":                  # one cue and one drill for the bowler, from the knowledge base
+    # bowler mode: one thing to do, practice steps and a self-check, in words about the back foot and chest
+    # (knowledge_base.json -> action_type_guide, DRAFT for a coach to check)
+    if kb is None:
+        from .engine import load_kb
+        kb = load_kb()
+    g = (kb.get("action_type_guide") or {}).get(kind) or {}
+    out.update({"one_thing": g.get("one_thing"), "steps": list(g.get("steps") or []), "check": g.get("check")})
+    if kind == "mixed":                  # one cue and one drill for the coach view, from the knowledge base
         from .technique_view import coaching
         c = coaching("shoulder_counter_rotation_deg", kb)
         out["cue"] = (c.get("cue") or {}).get("feel") or (c.get("cue") or {}).get("do")

@@ -59,3 +59,21 @@ def test_why_says_link_not_cause():
         assert "cause" not in why and "prevent" not in why and "lowers" not in why
     assert "link" in classify([_row(scr=34)])["why"].lower()
     assert "film again" in classify([_row(scr=34)])["recheck"].lower()
+
+
+@pytest.mark.parametrize("scr,kind", [(34, "mixed"), (10, "not_mixed"), (None, "unknown")])
+def test_bowler_guide_uses_back_foot_and_chest_not_jargon(scr, kind):
+    r = classify([_row(scr=scr)])
+    assert r["type"] == kind and r["one_thing"] and r["steps"]
+    words = " ".join([r["one_thing"], *r["steps"], r["check"] or ""]).lower()
+    for jargon in ("°", "hip", "shoulder", "twist", "counter-rotation", "transverse"):
+        assert jargon not in words
+    if kind != "unknown":
+        assert "back foot" in words and "chest" in words and "film" in words
+
+
+def test_bowler_guide_comes_from_the_knowledge_base():
+    """A coach can change the wording in knowledge_base.json without touching code."""
+    kb = {"action_type_guide": {"mixed": {"one_thing": "COACH WORDS", "steps": ["a"], "check": "b"}}, "rules": []}
+    r = classify([_row(scr=40)], kb=kb)
+    assert r["one_thing"] == "COACH WORDS" and r["steps"] == ["a"] and r["check"] == "b"
