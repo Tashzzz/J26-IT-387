@@ -131,7 +131,7 @@ export default function TechniqueScreen() {
       )}
 
       {data.action_type && (mode === 'bowler'
-        ? <BowlerGuide action={data.action_type} />
+        ? <BowlerGuide action={data.action_type} onFilm={demo ? undefined : () => router.push('/analyse')} />
         : <ActionTypeCard action={data.action_type} mode={mode} />)}
 
       {data.message && <Card><Body muted>{data.message}</Body></Card>}

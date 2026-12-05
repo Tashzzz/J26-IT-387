@@ -1,13 +1,14 @@
 // C4 bowler mode: the action type as ONE thing to do, a few practice steps and a self-check, in words
 // about two body parts a bowler can see for themselves (back foot and chest). No degrees, no pictures.
 // The wording comes from knowledge_base.json -> action_type_guide, so a coach can change it.
+// "Film and check now" opens Analyse, so the bowler can upload the friend's video and see the result again.
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from './theme';
 import type { ActionType } from './types';
 
-export function BowlerGuide({ action }: { action: ActionType }) {
+export function BowlerGuide({ action, onFilm }: { action: ActionType; onFilm?: () => void }) {
   const tone = action.type === 'mixed' ? colors.warn : action.type === 'not_mixed' ? colors.ok : colors.muted;
   const label = action.type === 'mixed' ? 'Mixed' : action.type === 'not_mixed' ? 'Good: not mixed' : 'Not checked yet';
   return (
@@ -46,6 +47,13 @@ export function BowlerGuide({ action }: { action: ActionType }) {
           </View>
         </View>
       )}
+      {onFilm && (
+        <Pressable onPress={onFilm} accessibilityRole="button" accessibilityLabel="Film and check now"
+          style={({ pressed }) => [s.film, pressed && { opacity: 0.8 }]}>
+          <Ionicons name="videocam" size={18} color="#04212A" />
+          <Text style={s.filmText}>{action.type === 'unknown' ? 'Film my delivery' : 'Film and check now'}</Text>
+        </Pressable>
+      )}
 
       {action.type !== 'unknown' && (
         <Text style={s.small}>This comes from one phone video, so ask your coach to check it too.</Text>
@@ -70,4 +78,6 @@ const s = StyleSheet.create({
   check: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 },
   checkLabel: { color: colors.ok, fontWeight: '800', fontSize: 14 },
   small: { color: colors.muted, fontSize: 12 },
+  film: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.ok, borderRadius: 12, paddingVertical: 12 },
+  filmText: { color: '#04212A', fontWeight: '800', fontSize: 15 },
 });
