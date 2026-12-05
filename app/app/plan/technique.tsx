@@ -26,6 +26,26 @@ const MOMENT: Record<string, string> = {
 const TWISTS = new Set(['shoulder_counter_rotation_deg', 'hip_shoulder_separation_bfc_deg']);
 type Mode = 'bowler' | 'coach';
 
+/** Fill in lists an older backend does not send yet, so the screen never crashes on a version mismatch. */
+function normalise(raw: TechniqueViewResult): TechniqueViewResult & { outdated: boolean } {
+  const at = raw.action_type;
+  const outdated = !!at && !Array.isArray(at.steps);
+  return {
+    ...raw,
+    outdated,
+    items: (raw.items ?? []).map((it) => ({
+      ...it,
+      practice: it.practice ?? [], exercises: it.exercises ?? [], evidence: it.evidence ?? [], moved: it.moved ?? [],
+      cue: it.cue ?? null, top_view: it.top_view ?? null, guide: it.guide ?? null,
+      confidence: it.confidence ?? 'unknown', confidence_note: it.confidence_note ?? '',
+    })),
+    notes: raw.notes ?? [],
+    bones: raw.bones ?? [],
+    action_type: at ? { ...at, steps: at.steps ?? [], because: at.because ?? [], one_thing: at.one_thing ?? null,
+      check: at.check ?? null, cue: at.cue ?? null, drill: at.drill ?? null } : at,
+  };
+}
+
 const deg = (v: number | null | undefined) => (v == null ? '–' : `${Math.round(v)}°`);
 
 export default function TechniqueScreen() {
@@ -33,7 +53,7 @@ export default function TechniqueScreen() {
   const params = useLocalSearchParams<{ demo?: string }>();
   const { athlete } = useC4();
   const [demo, setDemo] = useState(params.demo === '1');
-  const [data, setData] = useState<TechniqueViewResult | null>(null);
+  const [data, setData] = useState<(TechniqueViewResult & { outdated: boolean }) | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('bowler');
@@ -43,7 +63,7 @@ export default function TechniqueScreen() {
     setLoading(true);
     setError(null);
     try {
-      setData(demo ? await c4.techniqueViewDemo() : await c4.techniqueView(athlete!.id));
+      setData(normalise(demo ? await c4.techniqueViewDemo() : await c4.techniqueView(athlete!.id)));
     } catch (e) {
       setData(null);
       setError((e as Error).message);
@@ -96,6 +116,12 @@ export default function TechniqueScreen() {
           <Small>The joint-angle check (C2) found what is over the limit and the risk check (C3) shows how much it adds.
             This screen shows what to change and how to practise it.</Small>
         </Card>
+      )}
+
+      {data.outdated && (
+        <Banner tone="warn" icon="refresh" title="The server is older than the app">
+          <Body muted>Restart the backend (pull the latest code first) to see everything on this screen.</Body>
+        </Banner>
       )}
 
       {data.synthetic && (
