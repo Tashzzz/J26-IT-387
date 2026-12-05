@@ -176,47 +176,5 @@ what-if target ─────────────┘
 | Safety | the green skeleton is a target for coach review; technique is changed step by step (note on the screen) |
 | Coaching | every technique item (drawn or not) carries a plain-language cue (**Do / Avoid / Feel**), coach-led practice drills and the strength exercises of the linked rule, from `knowledge_base.json` → `technique_cues` (DRAFT wording for coach / physio review; physios can edit it without code changes) |
 | Angle guide | `guide` = vertex, reference direction ("upright" for the trunk, "straight leg" for the knee) and the keypoints of the measured line; the app draws the reference line and an arc whose angle is the measured angle, so a 6° change is visible. Tested: the arc's angle equals `drawn_before` / `drawn_after` |
-| Tests | `tests/test_technique_view.py` (geometry, limits, bad input, agreement with C2's own angle code), `tests/test_technique_view_api.py` |
-
-The C1 keypoints are found by `video_id` among C1's processed uploads on the server (read only). If the
-video was analysed on another server, the screen says so and still shows the numbers.
-
-## Run
-
-```bash
-cd components/c4_recommend
-python -m venv .venv
-.venv\Scripts\activate              # Windows
-pip install -r requirements.txt
-pip install -e .
-
-python -m pytest                    # 448 tests: unit, rule coverage, contracts, API, bad input, model check, week planner, technique view
-python -m c4_recommend --c3 ../../contracts/samples/c3_sample.json --c2 ../../contracts/samples/c2_sample.json
-python experiments/evaluate.py      # expert-agreement sheet + latency
-```
-
-The API runs as part of the shared backend (`backend/README.md`); open http://localhost:8000/docs → **C4 recommend**.
-Demo data: 3 synthetic bowlers `DEMO01–03` (High / Low / Critical), reset with `POST /recommend/demo/reset`.
-Local data is stored in `data/c4_recommend.db` (git-ignored).
-
-## Layout
-
-```
-src/c4_recommend/
-  models.py            contracts + validation (rejects garbage input)
-  fusion.py            C3 + C2 + workload + profile -> facts
-  engine.py            tiers, limits, rule evaluation, referral, plan
-  explain.py           plain-language explanations
-  whatif.py            research layer 1: model check (rank plan actions with C3)
-  weekplan.py          research layer 2: week planner (simulate next week's options with C3)
-  technique_view.py    model check's technique actions drawn on the bowler's 2-D skeleton
-  knowledge_base.json  rules, limits, exercises, sources
-  store.py             SQLite store (athletes, workloads, plans, feedback)
-  seed.py              synthetic demo bowlers
-  sample_data/         demo inputs in C3/C2 contract format
-experiments/evaluate.py  expert-agreement (Cohen's kappa) + latency
-experiments/whatif_study.py              layer 1 study (Kendall's tau, plausibility, blinded A/B sheet)
-experiments/oracle.py                    true injury hazard of the synthetic cohort (judges plans without C3)
-experiments/weekplan_study.py, weekplan_frontier.py   layer 2 study (results *.md / *.json / *.png)
-tests/
-```
+| Confidence | C4 now keeps C2's reliability fields (`reliable`, `method`, `view_suitability`, `event`, `rule`, `label`) and every technique item and what-if technique action carries `confidence`: good (2-D, suitable view), limited (3-D estimate), low (twists, unreliable keypoints or poor view), unknown. Low confidence is shown as a warning: check it on the video with a coach before changing technique |
+| Twists (SCR, hip-shoulder separation) | one phone camera cannot measure a twist about the vertical axis well (C2 rates it "poor" from every view), so it is never drawn on the body. Instead: the bowler's **real frames** at back-foot and front-foot contact, unchanged, with the shoulder and hip lines highlighted (`evidence`), and a **diagram from above** built from C2's numbers (`top_view`, labelled "not drawn from your video"). Stereo (two phones) is future work |
