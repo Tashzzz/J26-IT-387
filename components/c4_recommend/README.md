@@ -153,6 +153,31 @@ python experiments/weekplan_frontier.py # squad-level curve, exchange rate chose
 API: `POST /recommend/athletes/{id}/week-plan?mode=tradeoff` (stateless: `POST /recommend/week-plan`).
 App: Plan tab **Next week** card → **Week planner** screen (also Plan → More).
 
+### Technique view – the model check's technique actions drawn on the body (`technique_view.py`)
+
+The model check says *what* to change and *how much* it lowers the risk ("trunk side-bend 52° → 35°: risk
+63 → 47"). A school bowler or coach cannot picture "35° of trunk lateral flexion", so the technique view
+draws it on the bowler's **own** skeleton from the analysed video, at the moment the angle was measured:
+
+```
+C1 keypoints (same video) ─┐
+C2 row (value, event frame) ┼─► event frame ─► rotate ONE joint by the what-if change (value → target) ─► actual (red) vs suggested (green)
+what-if target ─────────────┘
+```
+
+| | |
+|---|---|
+| Code | `src/c4_recommend/technique_view.py` · API `POST /recommend/athletes/{id}/technique-view`, stateless `POST /recommend/technique-view`, `GET /recommend/technique-view/demo` · app: Model check → *See the change on the body* → **Technique view** screen |
+| What moves | trunk side-bend: head, shoulders and arms about the mid-hip · front-knee bend: front shank and foot about the knee. Bone lengths and the rest of the body stay as recorded |
+| Same targets as the model check | `whatif.technique_target()` is used by both; what-if scenarios now carry `technique: {feature, value, target, limit, rule}` |
+| Drawn only when it is honest | only angles C2 measured in 2-D from a suitable camera (trunk: front/rear, knee: side). Shoulder counter-rotation and hip-shoulder separation are twists about the vertical axis and are explained, not drawn. Missing keypoints at the event (±1 frame) → explained, never guessed |
+| Change size | C2's (value → target), applied to the raw frame; both the C2 value and the frame's own angle are shown |
+| Safety | the green skeleton is a target for coach review; technique is changed step by step (note on the screen) |
+| Tests | `tests/test_technique_view.py` (geometry, limits, bad input, agreement with C2's own angle code), `tests/test_technique_view_api.py` |
+
+The C1 keypoints are found by `video_id` among C1's processed uploads on the server (read only). If the
+video was analysed on another server, the screen says so and still shows the numbers.
+
 ## Run
 
 ```bash
@@ -162,7 +187,7 @@ python -m venv .venv
 pip install -r requirements.txt
 pip install -e .
 
-python -m pytest                    # 405 tests: unit, rule coverage, contracts, API, bad input, model check, week planner
+python -m pytest                    # 435 tests: unit, rule coverage, contracts, API, bad input, model check, week planner, technique view
 python -m c4_recommend --c3 ../../contracts/samples/c3_sample.json --c2 ../../contracts/samples/c2_sample.json
 python experiments/evaluate.py      # expert-agreement sheet + latency
 ```
@@ -181,6 +206,7 @@ src/c4_recommend/
   explain.py           plain-language explanations
   whatif.py            research layer 1: model check (rank plan actions with C3)
   weekplan.py          research layer 2: week planner (simulate next week's options with C3)
+  technique_view.py    model check's technique actions drawn on the bowler's 2-D skeleton
   knowledge_base.json  rules, limits, exercises, sources
   store.py             SQLite store (athletes, workloads, plans, feedback)
   seed.py              synthetic demo bowlers
