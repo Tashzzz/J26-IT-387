@@ -11,15 +11,20 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { c4 } from '../../src/api/c4';
 import { useC4 } from '../../src/c4/C4Context';
 import { SkeletonView } from '../../src/c4/SkeletonView';
+import { ActionTypeCard } from '../../src/c4/ActionTypeCard';
 import { Bowler3D } from '../../src/c4/Bowler3D';
 import { EvidenceFrames } from '../../src/c4/TwistViews';
 import { colors } from '../../src/c4/theme';
 import type { Confidence, TechniqueItem, TechniqueViewResult } from '../../src/c4/types';
-import { Banner, Body, Button, Card, H, Label, Loading, Pill, Screen, Small } from '../../src/c4/ui';
+import { Banner, Body, Button, Card, Chips, H, Label, Loading, Pill, Screen, Small } from '../../src/c4/ui';
 
 const MOMENT: Record<string, string> = {
   release: 'ball release', ffc: 'front-foot contact', bfc: 'back-foot contact', bfc_to_ffc: 'back-foot to front-foot contact',
 };
+// Twists are explained by the action-type card in bowler mode (no degrees); coach mode shows the detail.
+const TWISTS = new Set(['shoulder_counter_rotation_deg', 'hip_shoulder_separation_bfc_deg']);
+type Mode = 'bowler' | 'coach';
+
 const deg = (v: number | null | undefined) => (v == null ? '–' : `${Math.round(v)}°`);
 
 export default function TechniqueScreen() {
@@ -30,6 +35,7 @@ export default function TechniqueScreen() {
   const [data, setData] = useState<TechniqueViewResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>('bowler');
 
   const load = useCallback(async () => {
     if (!demo && athlete?.id == null) return;
@@ -71,16 +77,28 @@ export default function TechniqueScreen() {
 
   return (
     <Screen>
-      <Card>
-        <H>How to read it</H>
-        <Body>
-          <Text style={{ color: colors.danger, fontWeight: '700' }}>Red</Text> is how you bowl now.{' '}
-          <Text style={{ color: colors.ok, fontWeight: '700' }}>Green</Text> is the target. Read the{' '}
-          <Text style={{ fontWeight: '700' }}>Do / Avoid / Feel</Text> tips, then practise with your coach.
-        </Body>
-        <Small>The joint-angle check (C2) found what is over the limit and the risk check (C3) shows how much it adds.
-          This screen shows what to change and how to practise it.</Small>
-      </Card>
+      <Chips<Mode> options={[{ value: 'bowler', label: 'For the bowler' }, { value: 'coach', label: 'For the coach' }]}
+        value={mode} onChange={setMode} />
+
+      {mode === 'bowler' ? (
+        <Card>
+          <H>What to work on</H>
+          <Body>
+            <Text style={{ color: colors.danger, fontWeight: '700' }}>Red</Text> is how you bowl now.{' '}
+            <Text style={{ color: colors.ok, fontWeight: '700' }}>Green</Text> is the target. Change one thing at a time, with your coach.
+          </Body>
+        </Card>
+      ) : (
+        <Card>
+          <H>How to read it</H>
+          <Body>
+            Red is the bowler as recorded, green the model check's target. Drawings are only made for angles one phone
+            can measure in its picture (trunk side-bend from the front or behind, knee bend from the side).
+          </Body>
+          <Small>The joint-angle check (C2) found what is over the limit and the risk check (C3) shows how much it adds.
+            This screen shows what to change and how to practise it.</Small>
+        </Card>
+      )}
 
       {data.synthetic && (
         <Banner tone="info" icon="flask-outline" title="Sample deliveries">
@@ -88,26 +106,70 @@ export default function TechniqueScreen() {
         </Banner>
       )}
 
+      {data.action_type && <ActionTypeCard action={data.action_type} mode={mode} />}
+
       {data.message && <Card><Body muted>{data.message}</Body></Card>}
-      {!data.message && data.items.length > 0 && drawn === 0 && (
+      {mode === 'coach' && !data.message && data.items.length > 0 && drawn === 0 && (
         <Banner tone="warn" icon="videocam-outline" title="Nothing could be drawn">
           <Body muted>The reasons are under each angle. The advice still applies.</Body>
         </Banner>
       )}
 
-      {data.items.map((it) => (
-        <ItemCard key={`${it.video_id ?? ''}-${it.feature}`} item={it} bones={data.bones} onOpen={(path) => router.push(path)} />
-      ))}
+      {data.items
+        .filter((it) => mode === 'coach' || !TWISTS.has(it.feature))
+        .map((it) => mode === 'coach'
+          ? <ItemCard key={`${it.video_id ?? ''}-${it.feature}`} item={it} bones={data.bones} onOpen={(path) => router.push(path)} />
+          : <BowlerItemCard key={`${it.video_id ?? ''}-${it.feature}`} item={it} bones={data.bones} />)}
 
-      <View style={{ gap: 10 }}>
-        <H>Read this carefully</H>
-        <Card>{data.notes.map((n) => <Small key={n}>• {n}</Small>)}</Card>
-      </View>
+      {mode === 'coach' ? (
+        <View style={{ gap: 10 }}>
+          <H>Read this carefully</H>
+          <Card>{data.notes.map((n) => <Small key={n}>• {n}</Small>)}</Card>
+        </View>
+      ) : (
+        <Small>{data.notes[1] ?? ''}</Small>
+      )}
 
       {demo
         ? athlete ? <Button title={`Back to ${athlete.bowler_id}`} variant="secondary" icon="person-outline" onPress={() => switchTo(false)} /> : null
         : <Button title="See a demo with sample videos" variant="secondary" icon="flask-outline" onPress={() => switchTo(true)} />}
     </Screen>
+  );
+}
+
+/** Bowler mode: what to do, the drawing (if this camera can show it) and one drill. No degrees or warnings. */
+function BowlerItemCard({ item, bones }: { item: TechniqueItem; bones: [number, number][] }) {
+  return (
+    <Card>
+      <Text style={st.title}>{item.action}</Text>
+      {item.cue && (
+        <View style={st.cue}>
+          {item.cue.do && <CueLine icon="checkmark-circle" color={colors.ok} label="Do" text={item.cue.do} />}
+          {item.cue.feel && <CueLine icon="bulb" color={colors.warn} label="Feel" text={item.cue.feel} />}
+        </View>
+      )}
+      {item.drawable && item.actual && item.suggested ? (
+        <SkeletonView
+          actual={item.actual}
+          suggested={item.suggested}
+          moved={item.moved}
+          bones={bones}
+          pivot={item.pivot}
+          turnDeg={item.turn_deg}
+          before={item.drawn_before}
+          after={item.drawn_after}
+          guide={item.guide}
+        />
+      ) : (
+        <Small>No picture from this camera angle. Your coach can see the details in “For the coach”.</Small>
+      )}
+      {item.practice[0] && (
+        <View style={{ gap: 6 }}>
+          <Label>Practise it</Label>
+          <Drill icon="football-outline" name={item.practice[0].name} dose={item.practice[0].dose} />
+        </View>
+      )}
+    </Card>
   );
 }
 

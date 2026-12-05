@@ -223,6 +223,22 @@ export interface TechniqueItem {
   view?: string;
 }
 
+/** Bowling action type (Portus 2001): mixed if hip-shoulder separation or shoulder counter-rotation >= 30 deg. */
+export interface ActionType {
+  type: 'mixed' | 'not_mixed' | 'unknown';
+  title: string;
+  summary: string;
+  target: string;
+  because: { feature: string; label: string; value: number; limit: number; over: boolean }[];
+  video_id: string | null;
+  confidence: Confidence;
+  confidence_note: string;
+  subtype_note: string;
+  source: string;
+  cue: string | null;
+  drill: { name: string; dose: string } | null;
+}
+
 export interface TechniqueViewResult {
   bowler_id: string | null;
   items: TechniqueItem[];
@@ -231,6 +247,7 @@ export interface TechniqueViewResult {
   notes: string[];
   message?: string;
   synthetic?: boolean;
+  action_type?: ActionType | null;
 }
 
 export interface WhatIfResult {
