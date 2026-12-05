@@ -187,6 +187,9 @@ export interface TechniqueItem {
   actual: Keypoint2D[] | null;
   suggested: Keypoint2D[] | null;
   moved: number[];
+  /** animation: rotate `moved` about `pivot` by t * turn_deg (t = 0 -> actual, t = 1 -> suggested) */
+  pivot: [number, number] | null;
+  turn_deg: number | null;
   video_id?: string;
   view?: string;
 }

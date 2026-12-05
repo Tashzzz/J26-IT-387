@@ -63,7 +63,7 @@ export default function TechniqueScreen() {
     <Screen footer={footer}>
       <Card>
         <Text style={t.overline}>How to read it</Text>
-        <Body>The <Text style={{ color: colors.danger, fontWeight: '700' }}>red</Text> lines are how the bowler moved in the video. The <Text style={{ color: colors.ok, fontWeight: '700' }}>green</Text> lines are the same moment with the angle changed to the target the model check tested. Only that part of the body moves.</Body>
+        <Body>The <Text style={{ color: colors.danger, fontWeight: '700' }}>red</Text> lines are how the bowler moved in the video. The <Text style={{ color: colors.ok, fontWeight: '700' }}>green</Text> lines are the same moment with the angle changed to the target the model check tested. The animation moves only that part of the body, from red to green and back.</Body>
       </Card>
 
       {data.synthetic && (
@@ -111,8 +111,10 @@ function ItemCard({ item, bones }: { item: TechniqueItem; bones: [number, number
             suggested={item.suggested}
             moved={item.moved}
             bones={bones}
-            beforeText={deg(item.drawn_before)}
-            afterText={deg(item.drawn_after)}
+            pivot={item.pivot}
+            turnDeg={item.turn_deg}
+            before={item.drawn_before}
+            after={item.drawn_after}
           />
           {item.drawn_before != null && item.value != null && Math.abs(item.drawn_before - item.value) >= 1 && (
             <Small>On this single frame the angle reads {deg(item.drawn_before)} (the measured value {deg(item.value)} is smoothed over several frames), so the drawing applies the same change of {deg(Math.abs((item.target ?? 0) - item.value))}.</Small>
